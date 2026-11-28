@@ -1,0 +1,91 @@
+<app-legal-document
+  heading="Allergènes"
+  lead="Les 14 allergènes réglementaires présents dans chaque produit de la carte, options proposées comprises (sauces, pains, suppléments)."
+  [sections]="sections()"
+>
+  @if (loading()) {
+    <p role="status">Chargement du guide…</p>
+  } @else if (failed()) {
+    <p class="alert alert--error" role="alert">
+      Le guide allergènes n'a pas pu être chargé. Réessayez dans un instant ou appelez le
+      restaurant.
+    </p>
+  }
+
+  @for (category of categories(); track category.id) {
+    <section [id]="anchor(category.id)">
+      <h2>{{ category.name }}</h2>
+      <div class="allergen-grid" role="region" [attr.aria-label]="category.name" tabindex="0">
+        <table class="allergen-grid__table">
+          <thead>
+            <tr>
+              <th scope="col" class="allergen-grid__product">Produit</th>
+              @for (allergen of allergens; track allergen.id) {
+                <th scope="col" class="allergen-grid__allergen">
+                  <abbr [title]="allergen.label">{{ allergen.short }}</abbr>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of category.products; track product.id) {
+              <tr>
+                <th scope="row" class="allergen-grid__product">{{ product.name }}</th>
+                @if (product.allergensKnown) {
+                  @for (allergen of allergens; track allergen.id) {
+                    <td class="allergen-grid__cell">
+                      @if (product.allergens.includes(allergen.id)) {
+                        <span aria-hidden="true">✓</span>
+                        <span class="visually-hidden">Contient</span>
+                      } @else {
+                        <span class="visually-hidden">Non</span>
+                      }
+                    </td>
+                  }
+                } @else {
+                  <td class="allergen-grid__unknown" [attr.colspan]="allergens.length">
+                    À demander au restaurant
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (menus().length > 0) {
+    <section id="menus">
+      <h2>Menus</h2>
+      <p>Les allergènes d'un menu sont ceux des produits choisis.</p>
+      @for (menu of menus(); track menu.id) {
+        <h3>{{ menu.name }}</h3>
+        @for (slot of menu.slots; track slot.id) {
+          <p class="eyebrow">{{ slot.label }}</p>
+          <ul>
+            @for (option of slot.options; track option.productId) {
+              <li>
+                <strong>{{ option.name }}</strong> : {{ optionAllergens(option.productId) }}
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+  }
+
+  <section>
+    <h2>Une question ?</h2>
+    <p>
+      Nos produits sont préparés dans une même cuisine : en cas d'allergie sévère, parlez-en au
+      restaurant avant de commander.
+      @if (info()?.phone; as phone) {
+        <a [href]="'tel:' + phone.replaceAll(' ', '')">{{ phone }}</a>
+      }
+    </p>
+    <div class="actions">
+      <a class="btn-brand btn-brand--solid" routerLink="/carte">Voir la carte</a>
+    </div>
+  </section>
+</app-legal-document>

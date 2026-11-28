@@ -18,6 +18,7 @@
         <p class="sheet__description">{{ product.description }}</p>
       }
       <p class="sheet__price">{{ product.priceCents | euros }}</p>
+      <app-allergen-list [info]="allergens()" />
       <a class="link-button sheet__allergens" routerLink="/allergenes"
         >Informations allergènes disponibles</a
       >

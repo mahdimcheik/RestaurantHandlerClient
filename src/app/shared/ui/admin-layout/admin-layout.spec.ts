@@ -51,6 +51,7 @@ describe('AdminLayout', () => {
       'Menus',
       'Ingrédients',
       "Groupes d'options",
+      'Guide allergènes',
       'Ruptures',
       'Horaires et fermetures',
       'Restaurant',

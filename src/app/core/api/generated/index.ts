@@ -8,6 +8,8 @@ export type { StrictHttpResponse } from './strict-http-response';
 export { Api } from './api';
 
 export type { AccountStatusEnum } from './models/account-status-enum';
+export type { Allergen } from './models/allergen';
+export type { AllergenGuideUpdate } from './models/allergen-guide-update';
 export type { AvailabilityUpdate } from './models/availability-update';
 export type { BusinessProfileDetails } from './models/business-profile-details';
 export type { BusinessProfileDetailsResponse } from './models/business-profile-details-response';
@@ -103,6 +105,7 @@ export type { PeakHoursReportResponse } from './models/peak-hours-report-respons
 export type { PickupMode } from './models/pickup-mode';
 export type { PickupSlotDto } from './models/pickup-slot-dto';
 export type { PickupSlotDtoListResponse } from './models/pickup-slot-dto-list-response';
+export type { ProductAllergensWrite } from './models/product-allergens-write';
 export type { ProductDetails } from './models/product-details';
 export type { ProductDetailsListResponse } from './models/product-details-list-response';
 export type { ProductDetailsResponse } from './models/product-details-response';
@@ -359,6 +362,8 @@ export type { ManageProductsIdDelete$Params as ManageProductsIdDelete$Params } f
 export { manageProductsIdDelete as manageProductsIdDelete } from './fn/products/manage-products-id-delete';
 export type { ManageProductsReorderPut$Params as ManageProductsReorderPut$Params } from './fn/products/manage-products-reorder-put';
 export { manageProductsReorderPut as manageProductsReorderPut } from './fn/products/manage-products-reorder-put';
+export type { ManageProductsAllergensPut$Params as ManageProductsAllergensPut$Params } from './fn/products/manage-products-allergens-put';
+export { manageProductsAllergensPut as manageProductsAllergensPut } from './fn/products/manage-products-allergens-put';
 export type { ManageProductsIdAvailabilityPut$Params as ManageProductsIdAvailabilityPut$Params } from './fn/products/manage-products-id-availability-put';
 export { manageProductsIdAvailabilityPut as manageProductsIdAvailabilityPut } from './fn/products/manage-products-id-availability-put';
 export type { ManageProductsIdCompositionPut$Params as ManageProductsIdCompositionPut$Params } from './fn/products/manage-products-id-composition-put';

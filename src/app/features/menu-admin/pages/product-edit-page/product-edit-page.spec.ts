@@ -40,6 +40,7 @@ const pizza: ProductDetails = {
   isActive: true,
   isArchived: false,
   isAvailable: true,
+  allergens: [],
   composition: { ingredients: [] },
   optionGroups: [ingredients],
 };

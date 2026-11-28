@@ -1,4 +1,5 @@
 import { Component, input, model, output } from '@angular/core';
+import { allergenText, ProductAllergens } from '../allergens';
 import { EurosPipe } from '../utils/money';
 import { MenuChoice, NO_CUSTOMIZATION } from './cart';
 import {
@@ -94,6 +95,9 @@ export function prefilledChoices(menu: ComposableMenu): MenuChoice[] {
               } @else if (option.extraPriceCents > 0) {
                 <span class="tile__meta">+ {{ option.extraPriceCents | euros }}</span>
               }
+              @if (allergens(); as index) {
+                <span class="tile__allergens"> Allergènes : {{ allergensOf(index, option) }} </span>
+              }
             </button>
           }
         </div>
@@ -130,9 +134,15 @@ export class MenuSlots {
   readonly menu = input.required<ComposableMenu>();
   readonly products = input.required<ReadonlyMap<string, CustomizableProduct>>();
   readonly choices = model.required<MenuChoice[]>();
+  /** Guide allergènes par produit, affiché sous chaque choix quand il est fourni. */
+  readonly allergens = input<ReadonlyMap<string, ProductAllergens>>();
   readonly customize = output<CustomizeRequest>();
 
   protected readonly canCustomize = isCustomizable;
+
+  protected allergensOf(index: ReadonlyMap<string, ProductAllergens>, option: MenuOption): string {
+    return allergenText(index.get(option.productId));
+  }
 
   protected labelsOf(choice: MenuChoice, product: CustomizableProduct): string[] {
     return withForcedRemovals(choice.customization, product).labels;

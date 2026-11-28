@@ -9,6 +9,7 @@ import {
   fromPublicProduct,
   publicReplacements,
 } from '../ordering/model';
+import { allergenIndex } from '../allergens';
 import { Cached } from './cached';
 
 /**
@@ -39,6 +40,8 @@ export class PublicStore {
         (this.card.value()?.menus ?? []).map((menu) => [menu.id, fromPublicMenu(menu)] as const),
       ),
   );
+  /** Guide allergènes de la carte, par produit (US-E02-8). */
+  readonly allergens = computed(() => allergenIndex(this.card.value()));
   readonly replacements = computed(() => publicReplacements(this.card.value()?.replacements ?? []));
 
   constructor() {

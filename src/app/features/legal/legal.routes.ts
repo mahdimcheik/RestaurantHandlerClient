@@ -25,8 +25,7 @@ export const LEGAL_ROUTES: Routes = [
   },
   {
     path: 'allergenes',
-    data: { page: 'allergens' },
     title: 'Allergènes',
-    loadComponent: page,
+    loadComponent: () => import('./pages/allergen-page/allergen-page').then((m) => m.AllergenPage),
   },
 ];

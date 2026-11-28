@@ -1,6 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { allergenText } from '../../../../shared/allergens';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { EurosPipe } from '../../../../shared/utils/money';
 import { Dish } from '../../data-access/card-sections';
@@ -12,6 +13,8 @@ interface DetailItem {
   extraPriceCents: number;
   /** Libellé d'absence (« rupture », « indisponible »), vide si disponible. */
   status: string;
+  /** Allergènes d'un produit au choix d'un menu, en toutes lettres. */
+  allergens?: string;
 }
 
 /** Liste nommée de la carte : les ingrédients, un groupe d'options ou une rubrique de menu. */
@@ -70,9 +73,18 @@ interface DetailBlock {
                 } @else if (detail.extraPriceCents > 0) {
                   <span class="board-card__tag-extra">+ {{ detail.extraPriceCents | euros }}</span>
                 }
+                @if (detail.allergens) {
+                  <span class="board-card__tag-allergens">Allergènes : {{ detail.allergens }}</span>
+                }
               </li>
             }
           </ul>
+        </div>
+      }
+      @if (!item.isMenu) {
+        <div class="board-card__detail">
+          <p class="board-card__label">Allergènes</p>
+          <p class="board-card__allergens">{{ allergens() }}</p>
         </div>
       }
     </div>
@@ -80,6 +92,8 @@ interface DetailBlock {
 })
 export class BoardCard {
   readonly dish = input.required<Dish>();
+
+  protected readonly allergens = computed(() => allergenText(this.dish().allergens));
 
   protected readonly blocks = computed<DetailBlock[]>(() => {
     const dish = this.dish();
@@ -116,6 +130,7 @@ export class BoardCard {
         name: option.name,
         extraPriceCents: option.extraPriceCents,
         status: option.isAvailable ? '' : 'indisponible',
+        allergens: allergenText(dish.optionAllergens?.get(option.productId)),
       })),
     }));
     return [...ingredients, ...options, ...slots];

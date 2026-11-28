@@ -2978,6 +2978,44 @@
         }
       }
     },
+    "/manage/products/allergens": {
+      "put": {
+        "tags": [
+          "Products"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllergenGuideUpdate"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllergenGuideUpdate"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllergenGuideUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailsListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/manage/products/{id}/availability": {
       "put": {
         "tags": [
@@ -3954,6 +3992,40 @@
           "Banned"
         ],
         "type": "string"
+      },
+      "Allergen": {
+        "enum": [
+          "Gluten",
+          "Crustaceans",
+          "Eggs",
+          "Fish",
+          "Peanuts",
+          "Soy",
+          "Milk",
+          "Nuts",
+          "Celery",
+          "Mustard",
+          "Sesame",
+          "Sulphites",
+          "Lupin",
+          "Molluscs"
+        ],
+        "type": "string"
+      },
+      "AllergenGuideUpdate": {
+        "required": [
+          "products"
+        ],
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductAllergensWrite"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "AvailabilityUpdate": {
         "type": "object",
@@ -6778,8 +6850,29 @@
         },
         "additionalProperties": false
       },
+      "ProductAllergensWrite": {
+        "required": [
+          "allergens",
+          "productId"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Allergen"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "ProductDetails": {
         "required": [
+          "allergens",
           "categoryId",
           "composition",
           "id",
@@ -6838,6 +6931,17 @@
           },
           "isArchived": {
             "type": "boolean"
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Allergen"
+            }
+          },
+          "allergensUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "composition": {
             "$ref": "#/components/schemas/CompositionDetails"
@@ -7382,6 +7486,8 @@
       },
       "PublicProduct": {
         "required": [
+          "allergens",
+          "allergensKnown",
           "id",
           "ingredients",
           "isAvailable",
@@ -7416,6 +7522,15 @@
             "format": "int32"
           },
           "isAvailable": {
+            "type": "boolean"
+          },
+          "allergens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Allergen"
+            }
+          },
+          "allergensKnown": {
             "type": "boolean"
           },
           "ingredients": {

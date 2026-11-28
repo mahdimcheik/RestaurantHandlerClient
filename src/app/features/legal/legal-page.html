@@ -43,22 +43,4 @@
       </section>
     </app-legal-document>
   }
-  @case ('allergens') {
-    <app-legal-document heading="Allergènes">
-      <p>
-        Nos plats peuvent contenir un ou plusieurs des 14 allergènes réglementaires. Les
-        informations allergènes de chaque produit sont disponibles sur demande au comptoir, avant
-        votre commande.
-      </p>
-      @if (info()?.phone; as phone) {
-        <p>
-          Une question avant de commander ?
-          <a [href]="'tel:' + phone.replaceAll(' ', '')">{{ phone }}</a>
-        </p>
-      }
-      <div class="actions">
-        <a class="btn-brand btn-brand--solid" routerLink="/carte">Voir la carte</a>
-      </div>
-    </app-legal-document>
-  }
 }
