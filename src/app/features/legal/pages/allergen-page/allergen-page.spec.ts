@@ -54,6 +54,7 @@ const card: PublicCard = {
     },
   ],
   replacements: [],
+  opening: { status: 'Open', asapDelayMinutes: 15 },
 };
 
 describe('AllergenPage', () => {
