@@ -719,7 +719,7 @@
     padding-inline-start: var(--space-5);
   }
 
-  a {
+  a:not(.btn-brand) {
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 0.2em;
