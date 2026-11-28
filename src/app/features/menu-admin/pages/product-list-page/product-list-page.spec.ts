@@ -26,6 +26,7 @@ const product = (id: string, name: string, categoryId: string): ProductDetails =
   isActive: true,
   isArchived: false,
   isAvailable: true,
+  allergens: [],
   composition: { ingredients: [] },
   optionGroups: [],
 });

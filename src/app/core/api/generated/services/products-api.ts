@@ -10,6 +10,8 @@ import { BaseService } from '../base-service';
 import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { manageProductsAllergensPut } from '../fn/products/manage-products-allergens-put';
+import { ManageProductsAllergensPut$Params } from '../fn/products/manage-products-allergens-put';
 import { manageProductsGet } from '../fn/products/manage-products-get';
 import { ManageProductsGet$Params } from '../fn/products/manage-products-get';
 import { manageProductsIdAvailabilityPut } from '../fn/products/manage-products-id-availability-put';
@@ -199,6 +201,33 @@ export class ProductsApi extends BaseService {
    */
   manageProductsReorderPut(params?: ManageProductsReorderPut$Params, context?: HttpContext): Observable<ProductDetailsListResponse> {
     const resp = this.manageProductsReorderPut$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<ProductDetailsListResponse>): ProductDetailsListResponse => r.body)
+    );
+  }
+
+  /** Path part for operation `manageProductsAllergensPut()` */
+  static readonly ManageProductsAllergensPutPath = '/manage/products/allergens';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `manageProductsAllergensPut()` instead.
+   *
+   * This method sends `application/*+json` and handles request body of type `application/*+json`.
+   */
+  manageProductsAllergensPut$Response(params?: ManageProductsAllergensPut$Params, context?: HttpContext): Observable<StrictHttpResponse<ProductDetailsListResponse>> {
+    const obs = manageProductsAllergensPut(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `manageProductsAllergensPut$Response()` instead.
+   *
+   * This method sends `application/*+json` and handles request body of type `application/*+json`.
+   */
+  manageProductsAllergensPut(params?: ManageProductsAllergensPut$Params, context?: HttpContext): Observable<ProductDetailsListResponse> {
+    const resp = this.manageProductsAllergensPut$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<ProductDetailsListResponse>): ProductDetailsListResponse => r.body)
     );

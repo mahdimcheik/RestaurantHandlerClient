@@ -69,6 +69,7 @@ export class MenuPage {
   protected readonly menu = computed(() => this.store.menus().get(this.id()));
   protected readonly siteName = computed(() => this.store.info.value()?.tradeName || 'Greenadine');
   protected readonly products = this.store.products;
+  protected readonly allergens = this.store.allergens;
   protected readonly replacements = this.store.replacements;
   protected readonly loading = computed(() => !this.store.card.value() && !this.store.card.error());
   protected readonly line = computed(() =>

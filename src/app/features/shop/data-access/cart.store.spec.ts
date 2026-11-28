@@ -18,6 +18,8 @@ const card = (productIds: string[]): PublicCard => ({
         kind: 'Dish',
         priceCents: 900,
         isAvailable: true,
+        allergens: [],
+        allergensKnown: false,
         ingredients: [],
         optionGroups: [],
       })),

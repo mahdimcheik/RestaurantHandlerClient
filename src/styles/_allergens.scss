@@ -1,0 +1,148 @@
+// Guide allergènes (US-E02-8) : grille produits × 14 allergènes, au back-office et sur
+// `/allergenes`, et mentions courtes sur les cartes, fiches et choix de menu.
+
+// Conteneur défilant : la grille est plus large que l'écran ; en-tête et colonne « Produit »
+// restent visibles pendant le défilement.
+.allergen-grid {
+  max-width: 100%;
+  overflow-x: auto;
+  border: var(--border-soft);
+  border-radius: var(--brand-radius, var(--radius));
+
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+.allergen-grid__table {
+  min-width: 100%;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+
+  th,
+  td {
+    padding: var(--space-2);
+    border-bottom: var(--border-soft);
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--brand-bg, var(--surface-page));
+  }
+}
+
+.allergen-grid__product {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 10rem;
+  max-width: 16rem;
+  background: var(--brand-bg, var(--surface-page));
+  font-weight: var(--weight-medium);
+  text-align: start !important;
+
+  .badge {
+    margin-inline-start: var(--space-2);
+  }
+}
+
+thead .allergen-grid__product {
+  z-index: 2;
+}
+
+// En-têtes verticaux : 14 colonnes étroites restent lisibles sans élargir la grille.
+.allergen-grid__allergen {
+  height: 7.5rem;
+  vertical-align: bottom !important;
+  font-weight: 700;
+  white-space: nowrap;
+
+  abbr {
+    display: inline-block;
+    text-decoration: none;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+}
+
+.allergen-grid__cell {
+  min-width: 2.75rem;
+}
+
+// Toute la cellule est la cible de la case (44 × 44 px au moins).
+.allergen-grid__check {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  cursor: pointer;
+
+  input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: currentColor;
+    cursor: pointer;
+  }
+}
+
+.allergen-grid__none {
+  min-height: 2.75rem;
+  white-space: nowrap;
+
+  &[aria-pressed='true'] {
+    font-weight: 700;
+  }
+}
+
+.allergen-grid__unknown {
+  font-style: italic;
+  text-align: start !important;
+}
+
+.allergen-grid__row--changed > * {
+  background: var(--brand-shade-light, var(--surface-sunken));
+}
+
+.allergen-grid__row--changed > .allergen-grid__product {
+  background: var(--brand-shade-light, var(--surface-sunken));
+}
+
+// Mention en toutes lettres (`app-allergen-list`).
+.allergens {
+  display: block;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.allergens__label {
+  font-weight: 700;
+}
+
+.allergens--unknown {
+  font-style: italic;
+}
+
+.board-card__allergens {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.board-card__tag-allergens,
+.ingredient-list__allergens,
+.tile__allergens {
+  display: block;
+  font-size: var(--text-xs);
+  font-style: italic;
+  font-weight: 400;
+}

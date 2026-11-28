@@ -2,6 +2,7 @@ import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AvailabilityUpdate,
+  ProductAllergensWrite,
   CompositionUpdate,
   ProductDetails,
   ProductOptionGroupWrite,
@@ -63,6 +64,13 @@ export class ProductsService {
   setComposition(id: string, body: CompositionUpdate): Observable<ProductDetails> {
     return this.api
       .manageProductsIdCompositionPut({ id, body })
+      .pipe(unwrap(), refresh(this.store.products));
+  }
+
+  /** Guide allergènes : enregistre les lignes reçues en un appel ; les autres produits ne changent pas. */
+  setAllergens(products: ProductAllergensWrite[]): Observable<ProductDetails[]> {
+    return this.api
+      .manageProductsAllergensPut({ body: { products } })
       .pipe(unwrap(), refresh(this.store.products));
   }
 

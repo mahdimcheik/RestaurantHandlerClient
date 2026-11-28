@@ -1,5 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
+import { allergenText } from '../../../../shared/allergens';
+import { AllergenList } from '../../../../shared/ui/allergen-list/allergen-list';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { EurosPipe } from '../../../../shared/utils/money';
 import { Dish } from '../../data-access/card-sections';
@@ -13,7 +15,7 @@ import { Dish } from '../../data-access/card-sections';
  */
 @Component({
   selector: 'app-ingredients-info',
-  imports: [NgOptimizedImage, Icon, EurosPipe],
+  imports: [NgOptimizedImage, Icon, EurosPipe, AllergenList],
   host: { class: 'ingredients-info' },
   template: `
     @let item = dish();
@@ -55,6 +57,9 @@ import { Dish } from '../../data-access/card-sections';
                   }
                 </span>
                 <span class="ingredient-list__name">{{ option.name }}</span>
+                <span class="ingredient-list__allergens">
+                  Allergènes : {{ optionAllergens(option.productId) }}
+                </span>
                 @if (!option.isAvailable) {
                   <span class="ingredient-list__status">Indisponible</span>
                 } @else if (option.extraPriceCents > 0) {
@@ -93,6 +98,9 @@ import { Dish } from '../../data-access/card-sections';
       } @else if (item.description) {
         <p class="ingredients-info__text">{{ item.description }}</p>
       }
+      @if (!item.isMenu) {
+        <app-allergen-list [info]="item.allergens" />
+      }
     </div>
     @if (hasList() && item.description) {
       <p class="ingredients-info__description">{{ item.description }}</p>
@@ -103,6 +111,10 @@ export class IngredientsInfo {
   readonly dish = input.required<Dish>();
   /** Identifiant du titre, qui nomme le dialogue. */
   readonly titleId = input.required<string>();
+
+  protected optionAllergens(productId: string): string {
+    return allergenText(this.dish().optionAllergens?.get(productId));
+  }
 
   protected readonly slots = computed(() => this.dish().slots ?? []);
   protected readonly hasList = computed(

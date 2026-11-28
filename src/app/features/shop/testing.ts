@@ -15,6 +15,8 @@ export const CARD: PublicCard = {
           kind: 'Dish',
           priceCents: 1000,
           isAvailable: true,
+          allergens: [],
+          allergensKnown: false,
           ingredients: [
             {
               ingredientId: 'oignon',
@@ -51,6 +53,8 @@ export const CARD: PublicCard = {
           kind: 'Drink',
           priceCents: 300,
           isAvailable: true,
+          allergens: [],
+          allergensKnown: false,
           ingredients: [],
           optionGroups: [],
         },

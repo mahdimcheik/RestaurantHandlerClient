@@ -100,12 +100,16 @@ describe('MenuBoardPage', () => {
     expect(details('Burger')).toEqual([
       ['Ingrédients', ['Oignon', 'Cheddar']],
       ['Taille', ['Petite', 'Grande + 2,00 €']],
+      ['Allergènes', []],
     ]);
     expect(details('Menu midi')).toEqual([
-      ['Plat', ['Burger']],
-      ['Boisson', ['Cola']],
+      ['Plat', ['Burger Allergènes : À demander au restaurant']],
+      ['Boisson', ['Cola Allergènes : À demander au restaurant']],
     ]);
-    expect(details('Cola')).toEqual([]);
+    expect(details('Cola')).toEqual([['Allergènes', []]]);
+    expect(root().querySelector('.board-card__allergens')?.textContent).toContain(
+      'À demander au restaurant',
+    );
     expect(root().querySelector('.dish-tile__info, dialog')).toBeNull();
   });
 });

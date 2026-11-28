@@ -177,6 +177,8 @@ export type { ManageProductsIdDelete$Params as ManageProductsIdDelete$Params } f
 export { manageProductsIdDelete as manageProductsIdDelete } from './fn/products/manage-products-id-delete';
 export type { ManageProductsReorderPut$Params as ManageProductsReorderPut$Params } from './fn/products/manage-products-reorder-put';
 export { manageProductsReorderPut as manageProductsReorderPut } from './fn/products/manage-products-reorder-put';
+export type { ManageProductsAllergensPut$Params as ManageProductsAllergensPut$Params } from './fn/products/manage-products-allergens-put';
+export { manageProductsAllergensPut as manageProductsAllergensPut } from './fn/products/manage-products-allergens-put';
 export type { ManageProductsIdAvailabilityPut$Params as ManageProductsIdAvailabilityPut$Params } from './fn/products/manage-products-id-availability-put';
 export { manageProductsIdAvailabilityPut as manageProductsIdAvailabilityPut } from './fn/products/manage-products-id-availability-put';
 export type { ManageProductsIdCompositionPut$Params as ManageProductsIdCompositionPut$Params } from './fn/products/manage-products-id-composition-put';

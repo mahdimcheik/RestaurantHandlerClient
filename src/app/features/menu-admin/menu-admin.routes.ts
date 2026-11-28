@@ -64,6 +64,12 @@ export const MENU_ADMIN_ROUTES: Routes = [
       import('./pages/ingredient-list-page/ingredient-list-page').then((m) => m.IngredientListPage),
   },
   {
+    path: 'allergenes',
+    title: 'Guide allergènes' + suffix,
+    loadComponent: () =>
+      import('./pages/allergen-guide-page/allergen-guide-page').then((m) => m.AllergenGuidePage),
+  },
+  {
     path: 'options',
     title: `Groupes d'options` + suffix,
     loadComponent: () =>

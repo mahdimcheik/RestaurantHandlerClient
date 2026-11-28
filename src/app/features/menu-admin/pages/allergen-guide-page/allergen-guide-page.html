@@ -1,0 +1,115 @@
+<div class="page-head page-head--sticky">
+  <h1>Guide allergènes</h1>
+  <div class="toolbar">
+    @if (changedCount() > 0) {
+      <button type="button" class="btn btn--outline" [disabled]="saving()" (click)="cancel()">
+        Annuler les modifications
+      </button>
+    }
+    <button
+      type="button"
+      class="btn"
+      [disabled]="saving() || changedCount() === 0"
+      (click)="save()"
+    >
+      @if (saving()) {
+        Enregistrement…
+      } @else if (changedCount() === 0) {
+        Enregistrer
+      } @else if (changedCount() === 1) {
+        Enregistrer 1 produit
+      } @else {
+        Enregistrer {{ changedCount() }} produits
+      }
+    </button>
+  </div>
+</div>
+
+<p class="sheet__lead">
+  Cochez les allergènes réglementaires que contient chaque produit, en comptant toutes les options
+  proposées (sauces, pains, suppléments). Le guide est affiché aux clients sur la carte, les fiches
+  produit, les menus et la page « Allergènes ».
+  @if (unknownCount() === 1) {
+    1 produit n'est pas encore renseigné.
+  } @else if (unknownCount() > 1) {
+    {{ unknownCount() }} produits ne sont pas encore renseignés.
+  }
+</p>
+
+@if (error()) {
+  <p class="alert alert--error" role="alert">{{ error() }}</p>
+}
+<p role="status" [class.alert]="notice() !== ''" [class.alert--success]="notice() !== ''">
+  {{ notice() }}
+</p>
+
+@if (loadError()) {
+  <p class="alert alert--error" role="alert">{{ loadError() }}</p>
+} @else if (loading() && groups().length === 0) {
+  <p role="status">Chargement…</p>
+} @else if (groups().length === 0) {
+  <p class="empty">Aucun produit sur la carte pour le moment.</p>
+} @else {
+  @for (group of groups(); track group.id) {
+    <section class="sheet__section" [attr.aria-labelledby]="'allergens-' + group.id">
+      <h2 [id]="'allergens-' + group.id">{{ group.name }}</h2>
+      <div
+        class="allergen-grid allergen-grid--edit"
+        role="region"
+        [attr.aria-label]="'Allergènes : ' + group.name"
+        tabindex="0"
+      >
+        <table class="allergen-grid__table">
+          <thead>
+            <tr>
+              <th scope="col" class="allergen-grid__product">Produit</th>
+              @for (allergen of allergens; track allergen.id) {
+                <th scope="col" class="allergen-grid__allergen">
+                  <abbr [title]="allergen.label">{{ allergen.short }}</abbr>
+                </th>
+              }
+              <th scope="col" class="allergen-grid__allergen">Aucun</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of group.rows; track row.id) {
+              <tr [class.allergen-grid__row--changed]="row.changed">
+                <th scope="row" class="allergen-grid__product">
+                  {{ row.name }}
+                  @if (row.changed) {
+                    <span class="badge">Modifié</span>
+                  } @else if (!row.known) {
+                    <span class="badge badge--danger">Non renseigné</span>
+                  }
+                </th>
+                @for (allergen of allergens; track allergen.id) {
+                  <td class="allergen-grid__cell">
+                    <label class="allergen-grid__check">
+                      <input
+                        type="checkbox"
+                        [checked]="row.allergens.has(allergen.id)"
+                        [attr.aria-label]="row.name + ' : ' + allergen.label"
+                        (change)="toggle(row, allergen.id)"
+                      />
+                    </label>
+                  </td>
+                }
+                <td class="allergen-grid__cell">
+                  <button
+                    type="button"
+                    class="btn btn--outline allergen-grid__none"
+                    [attr.aria-label]="row.name + ' : aucun allergène'"
+                    [attr.aria-pressed]="(row.known || row.changed) && row.allergens.size === 0"
+                    (click)="clear(row)"
+                  >
+                    Aucun
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}

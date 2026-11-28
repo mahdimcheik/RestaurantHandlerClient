@@ -4,6 +4,7 @@ import {
   PublicMenuSlot,
   PublicOptionGroup,
 } from '../../../core/api/generated';
+import { allergenIndex, ProductAllergens } from '../../../shared/allergens';
 
 /** Article de la carte (produit ou menu) tel qu'affiché dans une rubrique. */
 export interface Dish {
@@ -22,6 +23,10 @@ export interface Dish {
   slots?: PublicMenuSlot[];
   /** Groupes d'options d'un produit (absent pour un menu). */
   optionGroups?: PublicOptionGroup[];
+  /** Guide allergènes d'un produit (absent pour un menu). */
+  allergens?: ProductAllergens;
+  /** Allergènes des produits au choix d'un menu, par identifiant de produit (absent pour un produit). */
+  optionAllergens?: ReadonlyMap<string, ProductAllergens>;
   link: string[];
 }
 
@@ -64,6 +69,10 @@ export function cardSections(card: PublicCard | null | undefined): CardSection[]
           },
         ]
       : [];
+  const allergens = allergenIndex(card);
+  for (const dish of menus[0]?.dishes ?? []) {
+    dish.optionAllergens = allergens;
+  }
   return [
     ...menus,
     ...card.categories.map((category) => ({
@@ -83,6 +92,7 @@ export function cardSections(card: PublicCard | null | undefined): CardSection[]
         hasOptions: product.optionGroups.length > 0,
         ingredients: product.ingredients,
         optionGroups: product.optionGroups,
+        allergens: allergens.get(product.id),
         link: ['/commander/produit', product.id],
       })),
     })),

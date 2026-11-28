@@ -33,6 +33,7 @@ const product = (id: string, name: string, isActive = true): ProductDetails => (
   isActive,
   isArchived: false,
   isAvailable: true,
+  allergens: [],
   composition: { ingredients: [] },
   optionGroups: [],
 });

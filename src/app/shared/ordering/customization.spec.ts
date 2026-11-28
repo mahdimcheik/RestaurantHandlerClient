@@ -27,6 +27,7 @@ const manageProduct = (id: string, name: string, extra: Partial<ProductDetails> 
     isActive: true,
     isArchived: false,
     isAvailable: true,
+    allergens: [],
     composition: { ingredients: [] },
     optionGroups: [],
     ...extra,
@@ -140,6 +141,8 @@ describe('customization', () => {
       kind: 'Dish',
       priceCents: 1000,
       isAvailable: true,
+      allergens: [],
+      allergensKnown: false,
       ingredients: [
         {
           ingredientId: 'cheddar',

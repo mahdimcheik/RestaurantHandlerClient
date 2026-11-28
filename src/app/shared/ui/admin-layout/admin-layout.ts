@@ -154,6 +154,12 @@ export class AdminLayout {
         { path: '/gestion/menus', icon: 'menus', label: 'Menus', exact: false },
         { path: '/gestion/ingredients', icon: 'ingredients', label: 'Ingrédients', exact: false },
         { path: '/gestion/options', icon: 'options', label: `Groupes d'options`, exact: false },
+        {
+          path: '/gestion/allergenes',
+          icon: 'allergens',
+          label: 'Guide allergènes',
+          exact: false,
+        },
         { path: '/gestion/ruptures', icon: 'stock', label: 'Ruptures', exact: false },
       ],
     },
