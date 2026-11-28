@@ -17,6 +17,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { SessionService } from '../../../../core/auth/session.service';
 import { Icon } from '../../../../shared/ui/icon/icon';
+import { whenIdle } from '../../../../shared/utils/when-idle';
 import {
   arrival,
   arrivalOffset,
@@ -49,10 +50,9 @@ const AUTOPLAY_MS = 2600;
 const IDLE_MS = 6000;
 /** Distance minimale d'un glissement horizontal, en pixels. */
 const SWIPE_MIN = 45;
-/** Ouverture : durée des calques, montée des commandes, filet de sécurité. */
+/** Ouverture : durée des calques, montée des commandes. */
 const INTRO_MS = 900;
 const RISE_MS = 1000;
-const INTRO_FAILSAFE_MS = 3000;
 const INTRO_EASING = 'cubic-bezier(0.22, 0.8, 0.3, 1)';
 /** Largeur d'encre à 100 px par lettre, avant la mesure réelle (Poppins 700). */
 const INK_PER_LETTER_GUESS = 62;
@@ -103,8 +103,13 @@ export class HeroSlider {
   private readonly transition = signal<Transition | null>(null);
   /** Lecture automatique : la personne peut l'arrêter (bouton Pause). */
   protected readonly playing = signal(true);
-  /** Avant l'ouverture : contenu masqué le temps que la police arrive. */
+  /** Avant l'ouverture : commandes masquées jusqu'à leur montée (le plat reste visible). */
   protected readonly intro = signal(!this.reducedMotion());
+  /**
+   * Images des autres plats : demandées une fois la page chargée et au repos, pour laisser le
+   * réseau au premier plat (élément LCP), ou dès que la personne change de plat.
+   */
+  protected readonly warm = signal(false);
   protected readonly underline = signal({ x: 0, width: 0 });
   /** Largeur d'encre de chaque mot à 100 px, mesurée une fois la police chargée. */
   private readonly inkWidths = signal(this.data.map((s) => s.word.length * INK_PER_LETTER_GUESS));
@@ -128,6 +133,7 @@ export class HeroSlider {
         slide.dish.height / slide.dish.width,
         mobile,
       );
+      const loaded = this.warm() || i === current;
       let visible = i === current;
       let z = 2;
       let clip: string | null = null;
@@ -154,6 +160,7 @@ export class HeroSlider {
 
       return {
         slide,
+        loaded,
         visible,
         z,
         clip,
@@ -168,7 +175,7 @@ export class HeroSlider {
           width: dishWidth * 0.7,
           height: 34,
         },
-        ...this.pieceViews(slide, i, mobile),
+        ...this.pieceViews(slide, i, mobile, loaded),
       };
     });
   });
@@ -186,7 +193,8 @@ export class HeroSlider {
       this.observeSize(destroyRef);
       this.observeVisibility(destroyRef);
       this.watchReducedMotion(destroyRef);
-      this.startIntro(destroyRef);
+      this.startIntro();
+      destroyRef.onDestroy(whenIdle(() => this.warm.set(true)));
       const timer = setInterval(() => this.autoplay(), AUTOPLAY_MS);
       destroyRef.onDestroy(() => clearInterval(timer));
     });
@@ -273,6 +281,7 @@ export class HeroSlider {
     if (this.transition() || to === this.current()) {
       return;
     }
+    this.warm.set(true);
     this.toneChange.emit(this.data[to].tone);
     if (this.reducedMotion()) {
       this.current.set(to);
@@ -300,7 +309,7 @@ export class HeroSlider {
 
   private autoplay(): void {
     const idle = performance.now() - this.lastInteraction > IDLE_MS;
-    if (this.playing() && idle && this.inView && !document.hidden) {
+    if (this.playing() && this.warm() && idle && this.inView && !document.hidden) {
       this.go((this.current() + 1) % this.data.length, 1);
     }
   }
@@ -310,7 +319,7 @@ export class HeroSlider {
   }
 
   /** Morceaux flottants du plat, répartis entre le calque net et le calque flou des coins. */
-  private pieceViews(slide: HeroSlide, index: number, mobile: boolean) {
+  private pieceViews(slide: HeroSlide, index: number, mobile: boolean, loaded: boolean) {
     const ingredients = slide.ingredients;
     const placements = ingredients ? (mobile ? MOBILE_PIECES : DESKTOP_PIECES) : [];
     const views = placements.map((p: PiecePlacement, j) => ({
@@ -320,7 +329,7 @@ export class HeroSlider {
       size: p.size,
       mirror: p.mirror,
       rotate: `${p.rotate}deg`,
-      image: `url("${ingredients![p.ingredient]}")`,
+      image: loaded ? `url("${ingredients![p.ingredient]}")` : null,
       ...this.bobs[index][j],
     }));
     return {
@@ -329,27 +338,16 @@ export class HeroSlider {
     };
   }
 
-  /** Après le chargement de la police : mesure des mots, puis entrée des calques et des commandes. */
-  private startIntro(destroyRef: DestroyRef): void {
-    let done = false;
-    const run = () => {
-      if (done) {
-        return;
-      }
-      done = true;
-      this.measureWords();
-      if (this.intro()) {
-        this.animateIntro();
-        this.intro.set(false);
-      }
-    };
-    const failsafe = setTimeout(run, INTRO_FAILSAFE_MS);
-    destroyRef.onDestroy(() => clearTimeout(failsafe));
-    if (document.fonts) {
-      document.fonts.ready.then(run);
-    } else {
-      run();
+  /**
+   * Entrée des calques et des commandes dès le premier rendu, sans attendre la police : le plat
+   * s'affiche tout de suite. Les mots sont mesurés de nouveau quand Poppins est là.
+   */
+  private startIntro(): void {
+    if (this.intro()) {
+      this.animateIntro();
+      this.intro.set(false);
     }
+    document.fonts?.ready.then(() => this.measureWords());
   }
 
   private animateIntro(): void {

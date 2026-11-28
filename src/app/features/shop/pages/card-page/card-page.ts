@@ -93,7 +93,7 @@ export class CardPage implements OnDestroy {
   private readonly aside = viewChild(OrderAside, { read: ElementRef });
 
   constructor() {
-    inject(RealtimeService).start();
+    inject(RealtimeService).startWhenIdle();
     this.store.card.load();
     this.opening.load();
     // Écran élargi ou panier vidé : la feuille n'a plus lieu d'être.

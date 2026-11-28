@@ -32,9 +32,13 @@ export class App {
     map(() => this.router.routerState.snapshot.root),
   );
 
-  /** Page sans en-tête ni pied de page (`data.bare`). */
+  /**
+   * Page sans en-tête ni pied de page (`data.bare`). Vrai jusqu'à la première navigation : le
+   * pied de page n'apparaît qu'avec la page, sinon il s'afficherait en haut puis serait repoussé
+   * par elle (décalage de mise en page, CLS).
+   */
   protected readonly bare = toSignal(
     this.navigated.pipe(map((root) => routeFlag(root, 'bare') === true)),
-    { initialValue: false },
+    { initialValue: true },
   );
 }

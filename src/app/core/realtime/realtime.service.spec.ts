@@ -199,6 +199,21 @@ describe('RealtimeService', () => {
     expect(connection.stops).toBe(1);
     expect(realtime.state()).toBe('idle');
   });
+
+  it('startWhenIdle() n’ouvre la connexion qu’une fois la page au repos', async () => {
+    realtime.startWhenIdle();
+    await flush();
+    expect(connections.length).toBe(0);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(connections.length).toBe(1);
+  });
+
+  it('start() pendant l’attente ouvre tout de suite, une seule fois', async () => {
+    realtime.startWhenIdle();
+    realtime.start();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(connections.length).toBe(1);
+  });
 });
 
 describe('tokenExpiry', () => {

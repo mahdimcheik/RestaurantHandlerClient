@@ -49,6 +49,17 @@ describe('SessionService', () => {
     expect(session.isAuthenticated()).toBe(false);
   });
 
+  it('signale la reprise en cours et ne la lance qu’une fois', async () => {
+    const done = session.restore();
+    expect(session.restoring()).toBe(true);
+    expect(session.restore()).toBe(done);
+    http.expectOne('/auth/refresh-token').flush(envelope(loginData('jwt-4')));
+    await done;
+    await session.ready();
+    expect(session.restoring()).toBe(false);
+    expect(session.accessToken()).toBe('jwt-4');
+  });
+
   it('partage un renouvellement entre appels simultanés', async () => {
     const first = firstValueFrom(session.refresh());
     const second = firstValueFrom(session.refresh());

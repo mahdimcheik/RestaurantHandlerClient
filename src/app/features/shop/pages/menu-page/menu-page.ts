@@ -128,7 +128,7 @@ export class MenuPage {
   protected readonly issue = computed(() => this.quote.issues()[0]?.message ?? this.quote.error());
 
   constructor() {
-    inject(RealtimeService).start();
+    inject(RealtimeService).startWhenIdle();
     this.store.card.load();
   }
 

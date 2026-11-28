@@ -1,9 +1,18 @@
 // Bloc d'accueil « diapositives » (`HOME_HERO = 'slider'`). Exception aux styles globaux : ce
 // bloc est facultatif ; ses classes (BEM, sans encapsulation) et la police Poppins ne sont
 // chargées qu'avec lui, dans le chunk paresseux de l'accueil, plutôt que dans le bundle initial.
+// Exception : la graisse 700 (mot géant) est copiée dans `public/fonts/` au build (`angular.json`)
+// et préchargée par `index.html`, pour arriver en même temps que le JavaScript.
 @use '@fontsource/poppins/latin-500.css';
 @use '@fontsource/poppins/latin-600.css';
-@use '@fontsource/poppins/latin-700.css';
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('/fonts/poppins-latin-700-normal.woff2') format('woff2');
+}
 
 // Deux unités : `--su`, pixel de la maquette 1440 × 900 (scène, calculée par le composant), et
 // `--n`, pixel des commandes posées sur les bords de l'écran. Positions et tailles en pixels de
@@ -234,12 +243,10 @@
   right: calc(36 * var(--n) + var(--slider-arrow));
 }
 
-// Avant l'ouverture : rien ne s'affiche tant que la police n'est pas là.
-.brand-slider--intro {
-  [data-layer],
-  [data-rise] {
-    opacity: 0;
-  }
+// Avant l'ouverture : seules les commandes sont masquées, jusqu'à leur montée. Le plat et le mot
+// s'affichent dès le premier rendu (élément LCP).
+.brand-slider--intro [data-rise] {
+  opacity: 0;
 }
 
 // Téléphone et tablette en portrait (classe posée par le composant, même seuil que la scène).

@@ -15,52 +15,88 @@ describe('gardes d’authentification', () => {
   const state = { url: '/commandes' } as RouterStateSnapshot;
   let authenticated = false;
   let manager = false;
+  let pending: Promise<void> = Promise.resolve();
 
   beforeEach(() => {
     authenticated = false;
     manager = false;
+    pending = Promise.resolve();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideHttpClient(),
         {
           provide: SessionService,
-          useValue: { isAuthenticated: () => authenticated, isManager: () => manager },
+          useValue: {
+            isAuthenticated: () => authenticated,
+            isManager: () => manager,
+            ready: () => pending,
+          },
         },
       ],
     });
   });
 
-  it('authGuard renvoie un visiteur vers la connexion avec la page demandée', () => {
-    const result = TestBed.runInInjectionContext(() => authGuard(route, state)) as UrlTree;
+  it('authGuard renvoie un visiteur vers la connexion avec la page demandée', async () => {
+    const result = (await TestBed.runInInjectionContext(() => authGuard(route, state))) as UrlTree;
     expect(result.toString()).toBe('/auth/connexion?returnUrl=%2Fcommandes');
   });
 
-  it('authGuard laisse passer un utilisateur connecté', () => {
+  it('authGuard laisse passer un utilisateur connecté', async () => {
     authenticated = true;
-    expect(TestBed.runInInjectionContext(() => authGuard(route, state))).toBe(true);
+    expect(await TestBed.runInInjectionContext(() => authGuard(route, state))).toBe(true);
   });
 
-  it('guestGuard renvoie un utilisateur connecté à l’accueil', () => {
+  it('guestGuard renvoie un utilisateur connecté à l’accueil', async () => {
     authenticated = true;
-    const result = TestBed.runInInjectionContext(() => guestGuard(route, state)) as UrlTree;
+    const result = (await TestBed.runInInjectionContext(() => guestGuard(route, state))) as UrlTree;
     expect(result.toString()).toBe('/');
   });
-  it('managerGuard renvoie un visiteur vers la connexion', () => {
-    const result = TestBed.runInInjectionContext(() => managerGuard(route, state)) as UrlTree;
+  it('managerGuard renvoie un visiteur vers la connexion', async () => {
+    const result = (await TestBed.runInInjectionContext(() =>
+      managerGuard(route, state),
+    )) as UrlTree;
     expect(result.toString()).toBe('/auth/connexion?returnUrl=%2Fcommandes');
   });
 
-  it('managerGuard renvoie un client connecté à l’accueil', () => {
+  it('managerGuard renvoie un client connecté à l’accueil', async () => {
     authenticated = true;
-    const result = TestBed.runInInjectionContext(() => managerGuard(route, state)) as UrlTree;
+    const result = (await TestBed.runInInjectionContext(() =>
+      managerGuard(route, state),
+    )) as UrlTree;
     expect(result.toString()).toBe('/');
   });
 
-  it('managerGuard laisse passer un Manager', () => {
+  it('managerGuard laisse passer un Manager', async () => {
     authenticated = true;
     manager = true;
-    expect(TestBed.runInInjectionContext(() => managerGuard(route, state))).toBe(true);
+    expect(await TestBed.runInInjectionContext(() => managerGuard(route, state))).toBe(true);
+  });
+});
+
+describe('gardes pendant la reprise de session', () => {
+  it('attendent la fin de la reprise avant de décider', async () => {
+    let finish!: () => void;
+    let authenticated = false;
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: SessionService,
+          useValue: {
+            isAuthenticated: () => authenticated,
+            isManager: () => false,
+            ready: () => new Promise<void>((resolve) => (finish = resolve)),
+          },
+        },
+      ],
+    });
+    const result = TestBed.runInInjectionContext(() =>
+      authGuard({} as ActivatedRouteSnapshot, { url: '/commandes' } as RouterStateSnapshot),
+    );
+    authenticated = true;
+    finish();
+    expect(await result).toBe(true);
   });
 });
 

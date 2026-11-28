@@ -27,6 +27,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "poppins-latin-700-normal.woff2",
+                "input": "node_modules/@fontsource/poppins/files",
+                "output": "fonts"
               }
             ],
             "styles": ["src/styles.scss"]

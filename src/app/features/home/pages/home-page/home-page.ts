@@ -99,7 +99,7 @@ export class HomePage {
   });
 
   constructor() {
-    inject(RealtimeService).start();
+    inject(RealtimeService).startWhenIdle();
     this.store.info.load();
     this.opening.load();
   }

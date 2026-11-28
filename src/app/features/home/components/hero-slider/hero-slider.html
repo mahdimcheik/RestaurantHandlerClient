@@ -62,19 +62,21 @@
             data-layer="dish"
             [style.translate]="view.translate.dish"
           >
-            <img
-              class="brand-slider__dish"
-              [ngSrc]="view.slide.dish.image"
-              [width]="view.slide.dish.width"
-              [height]="view.slide.dish.height"
-              [priority]="first"
-              disableOptimizedSrcset
-              alt=""
-              [style.--x]="view.dish.x"
-              [style.--y]="view.dish.y"
-              [style.--w]="view.dish.width"
-              [style.--h]="view.dish.height"
-            />
+            @if (view.loaded) {
+              <img
+                class="brand-slider__dish"
+                [ngSrc]="view.slide.dish.image"
+                [width]="view.slide.dish.width"
+                [height]="view.slide.dish.height"
+                [priority]="first"
+                sizes="(max-width: 820px) 66vw, (orientation: portrait) 66vw, 35vw"
+                alt=""
+                [style.--x]="view.dish.x"
+                [style.--y]="view.dish.y"
+                [style.--w]="view.dish.width"
+                [style.--h]="view.dish.height"
+              />
+            }
           </div>
 
           @for (layer of ['fruit', 'corner']; track layer) {

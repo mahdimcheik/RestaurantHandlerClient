@@ -62,4 +62,17 @@ describe('authInterceptor', () => {
     expect(session.isAuthenticated()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/auth/connexion'], expect.anything());
   });
+
+  it('retient les appels de l’API pendant la reprise de session, puis les envoie avec le jeton', async () => {
+    session.clear();
+    const restored = session.restore();
+    client.get('/api/orders/mine').subscribe();
+    http.expectNone('/api/orders/mine');
+    http.expectOne('/api/auth/refresh-token').flush(envelope(loginData('jwt-3')));
+    await restored;
+    await Promise.resolve();
+    expect(http.expectOne('/api/orders/mine').request.headers.get('Authorization')).toBe(
+      'Bearer jwt-3',
+    );
+  });
 });

@@ -20,6 +20,11 @@ export class SessionService {
   private readonly auth = inject(AuthService);
   private readonly session = signal<Session | null>(null);
   private refreshing: Observable<string> | null = null;
+  private restoration: Promise<void> | null = null;
+  private readonly restoringState = signal(false);
+
+  /** Vrai tant que la reprise de session du démarrage n'a pas répondu. */
+  readonly restoring = this.restoringState.asReadonly();
 
   readonly user = computed(() => this.session()?.user ?? null);
   readonly isAuthenticated = computed(() => this.session() !== null);
@@ -49,12 +54,22 @@ export class SessionService {
 
   /** Reprend la session au démarrage grâce au cookie ; reste anonyme en cas d'échec. */
   restore(): Promise<void> {
-    return firstValueFrom(
-      this.refresh().pipe(
-        map(() => undefined),
-        catchError(() => of(undefined)),
-      ),
-    );
+    if (!this.restoration) {
+      this.restoringState.set(true);
+      this.restoration = firstValueFrom(
+        this.refresh().pipe(
+          map(() => undefined),
+          catchError(() => of(undefined)),
+          finalize(() => this.restoringState.set(false)),
+        ),
+      );
+    }
+    return this.restoration;
+  }
+
+  /** Attend la fin de la reprise de session si elle est lancée ; immédiat sinon. */
+  ready(): Promise<void> {
+    return this.restoration ?? Promise.resolve();
   }
 
   /** Nouveau jeton d'accès ; les appels simultanés partagent la même requête. */

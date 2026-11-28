@@ -1,7 +1,12 @@
+import { IMAGE_CONFIG, IMAGE_LOADER } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '../../../../core/auth/session.service';
+import {
+  CATALOG_IMAGE_WIDTHS,
+  catalogImageLoader,
+} from '../../../../core/images/catalog-image-loader';
 import { HERO_SLIDES } from '../../hero-slides';
 import { HeroSlider } from './hero-slider';
 
@@ -15,6 +20,8 @@ function setup(options: { reducedMotion: boolean; manager?: boolean }) {
     imports: [HeroSlider],
     providers: [
       provideRouter([]),
+      { provide: IMAGE_LOADER, useValue: catalogImageLoader },
+      { provide: IMAGE_CONFIG, useValue: { breakpoints: CATALOG_IMAGE_WIDTHS } },
       { provide: SessionService, useValue: { isManager: signal(options.manager ?? false) } },
     ],
   });
@@ -46,6 +53,22 @@ describe('HeroSlider', () => {
     expect(activeTab()?.textContent?.trim()).toBe('Pizza');
     expect(visibleWords()).toEqual(['Pizza']);
     expect(el.querySelector('.brand-slider__cta')?.getAttribute('href')).toBe('/commander');
+  });
+
+  it('ne demande que le premier plat, en taille adaptée, puis les autres au premier changement', () => {
+    const { el, click } = setup({ reducedMotion: true });
+    const dishes = () => [...el.querySelectorAll<HTMLImageElement>('.brand-slider__dish')];
+
+    expect(dishes().length).toBe(1);
+    // Mêmes srcset et sizes que le préchargement de `index.html`.
+    expect(dishes()[0].getAttribute('srcset')).toBe(
+      CATALOG_IMAGE_WIDTHS.map((w) => `${HERO_SLIDES[0].dish.image}?tr=w-${w},c-at_max ${w}w`).join(
+        ', ',
+      ),
+    );
+
+    click('.brand-slider__arrow--next');
+    expect(dishes().length).toBe(HERO_SLIDES.length);
   });
 
   it('change de plat par les onglets et les flèches, en bouclant', () => {

@@ -35,7 +35,11 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
     ),
-    provideAppInitializer(() => inject(SessionService).restore()),
+    // Reprise de session lancée au démarrage sans retarder le premier affichage : les gardes et
+    // les appels de l'API attendent sa fin (`SessionService.ready`).
+    provideAppInitializer(() => {
+      void inject(SessionService).restore();
+    }),
     { provide: IMAGE_LOADER, useValue: catalogImageLoader },
     { provide: IMAGE_CONFIG, useValue: { breakpoints: CATALOG_IMAGE_WIDTHS } },
     provideServiceWorker('ngsw-worker.js', {

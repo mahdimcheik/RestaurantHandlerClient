@@ -99,6 +99,7 @@ export function fakeRealtime() {
         on: (name: string) => subject(name),
         resync,
         start: () => {},
+        startWhenIdle: () => {},
         state,
         connected: computed(() => state() === 'connected'),
       },

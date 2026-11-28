@@ -1,4 +1,5 @@
 import { ImageLoaderConfig } from '@angular/common';
+import { imageKitWidth, isImageKit } from './imagekit';
 
 /**
  * Tailles de chaque photo de la carte, produites à l'envoi par l'API
@@ -10,10 +11,14 @@ const VARIANT_SUFFIX = /-w\d+\.webp$/;
 
 /**
  * Loader de `NgOptimizedImage` : une photo multi-tailles (`…-w1200.webp`) est servie dans la plus
- * petite taille qui couvre la largeur demandée par le `srcset`. Toute autre URL (photos envoyées
- * avant les variantes, images statiques) est rendue telle quelle.
+ * petite taille qui couvre la largeur demandée par le `srcset`. Une image ImageKit est réduite à
+ * la largeur demandée. Toute autre URL (photos envoyées avant les variantes, images statiques) est
+ * rendue telle quelle.
  */
 export function catalogImageLoader({ src, width }: ImageLoaderConfig): string {
+  if (width && isImageKit(src)) {
+    return imageKitWidth(src, width);
+  }
   if (!width || !VARIANT_SUFFIX.test(src)) {
     return src;
   }

@@ -22,8 +22,15 @@ describe('catalogImageLoader', () => {
   it('ne touche ni aux photos à taille unique ni aux autres images', () => {
     const legacy = 'http://localhost:9000/bucket/catalog/2026/11/abc.webp';
     expect(catalogImageLoader({ src: legacy, width: 90 })).toBe(legacy);
-    const external = 'https://ik.imagekit.io/accompagnement/margaritta_lBqWg32C-.png';
-    expect(catalogImageLoader({ src: external, width: 90 })).toBe(external);
     expect(catalogImageLoader({ src: '/images/coupe.webp', width: 90 })).toBe('/images/coupe.webp');
+  });
+
+  it('réduit une image ImageKit à la largeur demandée, sans l’agrandir', () => {
+    const external = 'https://ik.imagekit.io/accompagnement/margaritta_lBqWg32C-.png';
+    expect(catalogImageLoader({ src: external, width: 640 })).toBe(`${external}?tr=w-640,c-at_max`);
+    expect(catalogImageLoader({ src: `${external}?updatedAt=1`, width: 320 })).toBe(
+      `${external}?updatedAt=1&tr=w-320,c-at_max`,
+    );
+    expect(catalogImageLoader({ src: external })).toBe(external);
   });
 });

@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { filter, firstValueFrom, map, Observable, Subject } from 'rxjs';
+import { whenIdle } from '../../shared/utils/when-idle';
 import { SessionService } from '../auth/session.service';
 import { HUB_CONNECTION_FACTORY, RealtimeConnection, reconnectDelay } from './hub-connection';
 import {
@@ -67,6 +68,8 @@ export class RealtimeService {
   private retry: (() => void) | null = null;
   private identity: string | null = null;
   private hiddenAt: number | null = null;
+  /** Annule un démarrage différé par `startWhenIdle`. */
+  private cancelDeferred: (() => void) | null = null;
 
   readonly state = computed<ConnectionState>(() => {
     const status = this.status();
@@ -87,6 +90,7 @@ export class RealtimeService {
 
   /** Ouvre la connexion si ce n'est déjà fait ; les essais se répètent jusqu'au succès. */
   start(): void {
+    this.cancelDeferredStart();
     if (this.wanted) {
       return;
     }
@@ -95,7 +99,23 @@ export class RealtimeService {
     void this.open();
   }
 
+  /**
+   * Comme `start()`, une fois la page chargée et le navigateur au repos : sur les pages publiques
+   * (accueil, carte), le temps réel ne retarde pas le premier affichage. Un `start()` entre-temps
+   * ouvre la connexion tout de suite.
+   */
+  startWhenIdle(): void {
+    if (this.wanted || this.cancelDeferred) {
+      return;
+    }
+    this.cancelDeferred = whenIdle(() => {
+      this.cancelDeferred = null;
+      this.start();
+    });
+  }
+
   stop(): void {
+    this.cancelDeferredStart();
     this.wanted = false;
     this.close();
     this.status.set('idle');
@@ -107,6 +127,11 @@ export class RealtimeService {
       filter((event) => event.name === name),
       map((event) => event.payload as RealtimeEvents[K]),
     );
+  }
+
+  private cancelDeferredStart(): void {
+    this.cancelDeferred?.();
+    this.cancelDeferred = null;
   }
 
   private async open(): Promise<void> {

@@ -1,6 +1,7 @@
 // Contenu du bloc d'accueil « diapositives » (`HOME_HERO = 'slider'`). Couleurs : jetons
 // `--slide-<ton>-bg` / `--slide-<ton>-ink` de `_tokens.scss`.
 
+import { imageKitWidth } from '../../core/images/imagekit';
 import { HERO_FLAVOURS, HeroFlavour } from './hero-flavours';
 
 export type SlideTone = 'pizza' | 'Desserts' | 'salade' | 'kebab';
@@ -87,6 +88,20 @@ const DISH_WIDTH = 500;
 const DISH_CENTER_Y = 430;
 const TONES: readonly SlideTone[] = ['pizza', 'Desserts', 'salade', 'kebab'];
 
+/**
+ * Largeur servie pour un morceau flottant : 135 px de maquette au plus pour un morceau net, à
+ * l'échelle 1 et en densité 2 ; les grands morceaux des coins sont flous, la même taille suffit.
+ */
+const PIECE_IMAGE_WIDTH = 320;
+
+function sized(ingredients: Ingredients | null): Ingredients | null {
+  if (!ingredients) {
+    return null;
+  }
+  const [a, b, c] = ingredients.map((src) => imageKitWidth(src, PIECE_IMAGE_WIDTH));
+  return [a, b, c];
+}
+
 export const HERO_SLIDES: readonly HeroSlide[] = HERO_FLAVOURS.map((dish, i) => ({
   dish,
   word: dish.lines[0],
@@ -94,5 +109,5 @@ export const HERO_SLIDES: readonly HeroSlide[] = HERO_FLAVOURS.map((dish, i) => 
   x: 720 - DISH_WIDTH / 2,
   y: DISH_CENTER_Y - (DISH_WIDTH * dish.height) / dish.width / 2,
   width: DISH_WIDTH,
-  ingredients: INGREDIENTS[TONES[i]],
+  ingredients: sized(INGREDIENTS[TONES[i]]),
 }));
