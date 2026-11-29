@@ -60,7 +60,7 @@ import { ShareButtons } from '../share-buttons/share-buttons';
           </ul>
         </nav>
 
-        <app-share-buttons heading="Partager le site" [text]="shareText()" />
+        <app-share-buttons [text]="shareText()" />
       </div>
       <p class="site-footer__copy">© {{ year }} {{ name() }}</p>
     </footer>

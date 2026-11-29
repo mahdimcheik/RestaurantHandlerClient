@@ -686,34 +686,14 @@
   line-height: 1.55;
 }
 
-// Partage d'une page (`app-share-buttons`) : touches compactes à l'encre du bloc parent.
+// Partage de la page en cours (`app-share-buttons`, pied de page) : un bouton qui ouvre un petit
+// menu vers le haut, au style des panneaux de la barre du haut.
 .share {
+  position: relative;
   display: grid;
   gap: var(--space-2);
   justify-items: start;
-}
-
-.share--center {
-  justify-items: center;
-  text-align: center;
-
-  .share__list {
-    justify-content: center;
-  }
-}
-
-.share__title {
-  margin: 0;
-  font-weight: 600;
-}
-
-.share__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-content: start;
 }
 
 .btn-brand.share__button {
@@ -721,6 +701,57 @@
   min-height: var(--tap-min);
   padding: 0 var(--space-4);
   letter-spacing: 0.08em;
+
+  .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+.share__panel {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 14rem;
+  margin: 0;
+  padding: var(--space-2);
+  border: var(--border-width-strong) solid currentColor;
+  border-radius: var(--brand-radius-lg);
+  background: var(--brand-bg, var(--surface-page));
+  list-style: none;
+}
+
+.share__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--brand-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-align: left;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--brand-shade-light);
+    color: inherit;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
 
   .icon {
     width: 1.25rem;
