@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CompositionDetails, IngredientDetails } from '../../../../core/api/generated';
 import {
   clickButton,
+  control,
   envelope,
   fill,
   polyfillDialog,
@@ -25,6 +26,7 @@ const ingredients = [
   ingredient('i-pate', 'Pâte'),
   ingredient('i-tomate', 'Tomate', 30),
   ingredient('i-mozza', 'Mozzarella', 150),
+  { ...ingredient('i-anchois', 'Anchois'), isArchived: true },
 ];
 
 const margherita: CompositionDetails = {
@@ -70,20 +72,60 @@ describe('ProductComposition', () => {
       element.textContent?.trim(),
     );
 
-  it('propose seulement les ingrédients absents de la composition', () => {
-    const options = [...fixture.nativeElement.querySelectorAll('#composition-add option')].map(
-      (option: HTMLOptionElement) => option.textContent?.trim(),
-    );
-    expect(options).toEqual(['Choisir…', 'Mozzarella']);
+  const choices = () =>
+    [...fixture.nativeElement.querySelectorAll('.pick-list input')].map((box: HTMLInputElement) => [
+      box.labels?.[0]?.textContent?.replace(/\s+/g, ' ').trim(),
+      box.checked,
+    ]);
+
+  function check(name: string, checked: boolean): void {
+    const box = control(fixture, name);
+    box.checked = checked;
+    box.dispatchEvent(new Event('change'));
+  }
+
+  it('coche les ingrédients de la composition, hors archivés', () => {
+    expect(choices()).toEqual([
+      ['Mozzarella', false],
+      ['Pâte', true],
+      ['Tomate', true],
+    ]);
+    expect(text(fixture)).toContain('2 ingrédients sélectionnés');
   });
 
-  it('ajoute un ingrédient par le dialogue, retirable par défaut, puis l’envoie', async () => {
-    clickButton(fixture, 'Ajouter un ingrédient');
-    fill(fixture, 'Ingrédient', 'i-mozza');
+  it('montre un ingrédient archivé déjà dans la composition, pour le décocher', async () => {
+    fixture.componentRef.setInput('composition', {
+      ingredients: [
+        { ingredientId: 'i-anchois', name: 'Anchois', isRemovable: true, isAvailable: true },
+      ],
+    });
     await fixture.whenStable();
-    clickButton(fixture, 'Ajouter');
+    expect(choices()).toContainEqual(['Anchois Archivé', true]);
+  });
+
+  it('filtre la liste par nom, sans tenir compte des accents', async () => {
+    fill(fixture, 'Rechercher', 'pate');
+    await fixture.whenStable();
+    expect(choices()).toEqual([['Pâte', true]]);
+
+    fill(fixture, 'Rechercher', 'zzz');
+    await fixture.whenStable();
+    expect(text(fixture)).toContain('Aucun ingrédient ne correspond.');
+  });
+
+  it('décocher retire l’ingrédient de la composition', async () => {
+    check('Tomate', false);
+    await fixture.whenStable();
+    expect(names()).toEqual(['Pâte']);
+    expect(text(fixture)).toContain('1 ingrédient sélectionné');
+  });
+
+  it('cocher ajoute un ingrédient, retirable par défaut, puis l’envoie', async () => {
+    clickButton(fixture, 'Choisir les ingrédients');
+    check('Mozzarella', true);
     await fixture.whenStable();
     expect(names()).toEqual(['Pâte', 'Tomate', 'Mozzarella']);
+    clickButton(fixture, 'Terminé');
     expect(fixture.nativeElement.querySelector('dialog').open).toBe(false);
 
     const saved = fixture.componentInstance.save();
@@ -116,8 +158,8 @@ describe('ProductComposition', () => {
     expect(names()).toEqual(['Pâte']);
   });
 
-  it('crée un ingrédient avec son prix et l’ajoute à la composition', async () => {
-    clickButton(fixture, 'Ajouter un ingrédient');
+  it('crée un ingrédient, le coche et laisse le dialogue ouvert', async () => {
+    clickButton(fixture, 'Choisir les ingrédients');
     fill(fixture, 'Ingrédient absent de la liste ? Créez-le', 'Saumon');
     fill(fixture, 'Prix de référence (€)', '3,30');
     submitForm(fixture);
@@ -132,5 +174,7 @@ describe('ProductComposition', () => {
 
     expect(text(fixture)).toContain('« Saumon » créé et ajouté à la composition.');
     expect(names()).toEqual(['Pâte', 'Tomate', 'Saumon']);
+    expect(choices()).toContainEqual(['Saumon', true]);
+    expect(fixture.nativeElement.querySelector('dialog').open).toBe(true);
   });
 });

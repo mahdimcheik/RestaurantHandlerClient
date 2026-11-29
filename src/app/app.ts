@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ActivationBanner } from './shared/ui/activation-banner/activation-banner';
+import { ConstructionBanner } from './shared/ui/construction-banner/construction-banner';
 import { UpdateBanner } from './shared/ui/update-banner/update-banner';
 import { SiteFooter } from './shared/ui/site-footer/site-footer';
 import { SiteTabbar } from './shared/ui/site-tabbar/site-tabbar';
@@ -20,7 +21,15 @@ function routeFlag(route: ActivatedRouteSnapshot, key: string): unknown {
 }
 
 @Component({
-  imports: [RouterOutlet, SiteFooter, SiteTabbar, ActivationBanner, ToastStack, UpdateBanner],
+  imports: [
+    RouterOutlet,
+    SiteFooter,
+    SiteTabbar,
+    ConstructionBanner,
+    ActivationBanner,
+    ToastStack,
+    UpdateBanner,
+  ],
   selector: 'app-root',
   templateUrl: './app.html',
 })

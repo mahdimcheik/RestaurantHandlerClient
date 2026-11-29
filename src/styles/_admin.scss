@@ -472,6 +472,30 @@
   gap: var(--space-3);
 }
 
+// Cases à cocher en colonnes, qui défilent dans un dialogue (ingrédients d'un produit).
+.pick-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0 var(--space-4);
+  max-block-size: min(22rem, 45vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-2);
+  border: var(--border);
+  list-style: none;
+
+  .checkbox__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}
+
+.pick-list__count {
+  color: var(--color-muted);
+}
+
 // Liste ordonnée et modifiable (groupes d'un produit, choix d'un groupe).
 .stack-list {
   display: grid;

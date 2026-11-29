@@ -36,47 +36,78 @@
 }
 
 <div class="toolbar">
-  <button type="button" class="btn btn--outline btn--icon" (click)="openAdd()">
+  <button type="button" class="btn btn--outline btn--icon" (click)="openPicker()">
     <app-icon name="plus" />
-    <span>Ajouter un ingrédient</span>
+    <span>Choisir les ingrédients</span>
   </button>
 </div>
 <p role="status" [class.alert]="notice() !== ''" [class.alert--success]="notice() !== ''">
   {{ notice() }}
 </p>
 
-<app-modal-dialog title="Ajouter un ingrédient" [wide]="true">
-  @if (addable().length > 0) {
-    <div class="form">
-      <div class="field">
-        <label class="field__label" for="composition-add"> Ingrédient </label>
-        <select #addBox id="composition-add" (change)="toAdd.set(addBox.value)">
-          <option value="" [selected]="toAdd() === ''">Choisir…</option>
-          @for (option of addable(); track option.id) {
-            <option [value]="option.id" [selected]="toAdd() === option.id">
-              {{ option.name }}
-            </option>
-          }
-        </select>
-      </div>
-      <div class="form__actions">
-        <button type="button" class="btn" [disabled]="toAdd() === ''" (click)="add()">
-          Ajouter
-        </button>
-        <button type="button" class="btn btn--outline" (click)="closeAdd()">Annuler</button>
-      </div>
-    </div>
+<app-modal-dialog title="Ingrédients du produit" [wide]="true">
+  <p class="sheet__lead">Cochez les ingrédients que contient le produit.</p>
+  <div class="field">
+    <label class="field__label" for="composition-search"> Rechercher </label>
+    <input
+      #searchBox
+      id="composition-search"
+      type="search"
+      autocomplete="off"
+      [value]="search()"
+      (input)="search.set(searchBox.value)"
+    />
+  </div>
+  <p class="pick-list__count" role="status">
+    @switch (selected().size) {
+      @case (0) {
+        Aucun ingrédient sélectionné
+      }
+      @case (1) {
+        1 ingrédient sélectionné
+      }
+      @default {
+        {{ selected().size }} ingrédients sélectionnés
+      }
+    }
+  </p>
+  @if (choices().length > 0) {
+    <ul class="pick-list">
+      @for (option of choices(); track option.id) {
+        <li class="checkbox">
+          <input
+            #box
+            type="checkbox"
+            [id]="'composition-ingredient-' + option.id"
+            [checked]="selected().has(option.id)"
+            (change)="toggle(option.id, box.checked)"
+          />
+          <label class="checkbox__label" [for]="'composition-ingredient-' + option.id">
+            {{ option.name }}
+            @if (!option.isAvailable) {
+              <span class="badge badge--danger">Rupture</span>
+            }
+            @if (option.isArchived) {
+              <span class="badge badge--muted">Archivé</span>
+            }
+          </label>
+        </li>
+      }
+    </ul>
+  } @else if (search().trim() !== '') {
+    <p class="empty">Aucun ingrédient ne correspond.</p>
   } @else {
-    <p class="sheet__lead">Tous les ingrédients sont déjà dans la composition.</p>
+    <p class="empty">Aucun ingrédient pour l'instant : créez-en un ci-dessous.</p>
   }
   <app-ingredient-quick-add
     label="Ingrédient absent de la liste ? Créez-le"
     action="Créer et ajouter"
     (created)="created($event)"
   />
-  @if (addable().length === 0) {
-    <div class="form__actions">
-      <button type="button" class="btn btn--outline" (click)="closeAdd()">Fermer</button>
-    </div>
-  }
+  <p role="status" [class.alert]="notice() !== ''" [class.alert--success]="notice() !== ''">
+    {{ notice() }}
+  </p>
+  <div class="form__actions">
+    <button type="button" class="btn" (click)="closePicker()">Terminé</button>
+  </div>
 </app-modal-dialog>

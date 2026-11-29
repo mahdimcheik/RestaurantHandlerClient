@@ -5,4 +5,6 @@ export const environment = {
   // Bloc d'accueil : 'carousel' (anneau de coupes) ou 'slider' (diapositives plein écran).
   // HOME_HERO: 'carousel' as 'carousel' | 'slider',
   HOME_HERO: 'slider' as 'carousel' | 'slider',
+  // Bandeau « site en construction » sur les pages client : false au lancement.
+  CONSTRUCTION_NOTICE: true,
 };
