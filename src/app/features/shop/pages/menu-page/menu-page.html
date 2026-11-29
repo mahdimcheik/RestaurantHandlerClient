@@ -16,6 +16,7 @@
           [replacements]="replacements()"
           [groups]="false"
           [(state)]="editState"
+          (editIngredients)="ingredientsOpen.set(true)"
         />
         <div class="form__actions">
           @if (editing.product.groups.length > 0) {
@@ -58,6 +59,22 @@
               submitLabel="Valider les options"
               (submit)="optionsDone()"
               (back)="onWizardClosed()"
+            />
+          }
+        </app-order-dialog>
+
+        <app-order-dialog
+          labelledBy="ingredients-title"
+          [(open)]="ingredientsOpen"
+          (closed)="ingredientsDone()"
+        >
+          @if (ingredientsOpen()) {
+            <app-ingredients-editor
+              [product]="editing.product"
+              [replacements]="replacements()"
+              [(state)]="editState"
+              (submit)="ingredientsDone()"
+              (back)="ingredientsDone()"
             />
           }
         </app-order-dialog>

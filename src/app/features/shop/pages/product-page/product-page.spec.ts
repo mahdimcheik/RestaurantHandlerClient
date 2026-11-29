@@ -55,8 +55,6 @@ describe('ProductPage', () => {
     expect(dialog.open).toBe(true);
     expect(text(fixture)).toContain('Burger · étape 1 sur 2');
     expect(fixture.nativeElement.querySelector('.stepper')).toBeNull();
-    clickButton(fixture, 'Sans Oignon');
-    await settle();
 
     [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.tile')]
       .find((tile) => tile.textContent?.includes('Grande'))!
@@ -70,7 +68,7 @@ describe('ProductPage', () => {
       {
         productId: 'burger',
         quantity: 1,
-        modifications: [{ type: 'Remove', ingredientId: 'oignon' }],
+        modifications: [],
         optionChoices: [{ choiceId: 'grande', quantity: 1 }],
       },
     ]);
@@ -119,17 +117,53 @@ describe('ProductPage', () => {
     const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
     expect(dialog.open).toBe(false);
 
-    clickButton(fixture, 'Sans Oignon');
     clickButton(fixture, 'Choisir les options');
     await settle();
     expect(dialog.open).toBe(true);
-    expect(buttonWith('Sans Oignon')!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('affiche le surcoût d’un remplacement avant l’ajout', () => {
-    const options = [...(fixture.nativeElement as HTMLElement).querySelectorAll('option')].map(
-      (option) => option.textContent?.replace(/\s+/g, ' ').trim(),
+  it('échange les ingrédients dans un second dialogue, au devis du serveur', async () => {
+    clickButton(fixture, 'Précédent');
+    await settle();
+    expect(text(fixture)).toContain("Composition d'origine");
+
+    clickButton(fixture, 'Modifier les ingrédients');
+    await settle();
+    const dialogs = (fixture.nativeElement as HTMLElement).querySelectorAll('dialog');
+    expect(dialogs[1].open).toBe(true);
+    const box = (column: number, name: string) =>
+      [...dialogs[1].querySelectorAll('fieldset')[column].querySelectorAll('label')]
+        .find((label) => label.textContent?.includes(name))!
+        .querySelector('input')!;
+    box(0, 'Oignon').click();
+    box(1, 'Chèvre').click();
+    await settle();
+    expect(dialogs[1].textContent).toContain('Supplément estimé');
+    clickButton(fixture, 'Valider');
+    await settle();
+    expect(dialogs[1].open).toBe(false);
+    expect(text(fixture)).toContain('Sans Oignon, + Chèvre');
+
+    clickButton(fixture, 'Choisir les options');
+    await settle();
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.tile')]
+      .find((tile) => tile.textContent?.includes('Petite'))!
+      .click();
+    await settle(310);
+    const quote = http.expectOne('/orders/quote');
+    expect(quote.request.body.lines[0].modifications).toEqual([
+      { type: 'Remove', ingredientId: 'oignon' },
+      { type: 'Supplement', ingredientId: 'chevre' },
+    ]);
+    quote.flush(
+      envelope({
+        totalCents: 1200,
+        lines: [
+          { index: 0, name: 'Burger', quantity: 1, unitTotalCents: 1200, lineTotalCents: 1200 },
+        ],
+        vat: [],
+      }),
     );
-    expect(options).toContain('Chèvre (+ 1,50 €)');
+    await settle();
   });
 });

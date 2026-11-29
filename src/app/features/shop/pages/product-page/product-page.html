@@ -35,6 +35,7 @@
           [replacements]="replacements()"
           [groups]="false"
           [(state)]="state"
+          (editIngredients)="ingredientsOpen.set(true)"
         />
 
         @if (product.groups.length > 0) {
@@ -103,6 +104,18 @@
               submitLabel="Valider les options"
               (submit)="wizardOpen.set(false)"
               (back)="wizardOpen.set(false)"
+            />
+          }
+        </app-order-dialog>
+
+        <app-order-dialog labelledBy="ingredients-title" [(open)]="ingredientsOpen">
+          @if (ingredientsOpen()) {
+            <app-ingredients-editor
+              [product]="product"
+              [replacements]="replacements()"
+              [(state)]="state"
+              (submit)="ingredientsOpen.set(false)"
+              (back)="ingredientsOpen.set(false)"
             />
           }
         </app-order-dialog>

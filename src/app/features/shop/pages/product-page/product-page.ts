@@ -12,7 +12,8 @@ import {
   toCustomization,
 } from '../../../../shared/ordering/customization';
 import { LineNote } from '../../../../shared/ordering/line-note';
-import { ChoiceGroup } from '../../../../shared/ordering/model';
+import { ChoiceGroup, ingredientNamer } from '../../../../shared/ordering/model';
+import { IngredientsEditor } from '../../../../shared/ordering/ingredients-editor';
 import { OptionsWizard } from '../../../../shared/ordering/options-wizard';
 import { ProductOptions } from '../../../../shared/ordering/product-options';
 import { PublicStore } from '../../../../shared/services/public-store.service';
@@ -37,6 +38,7 @@ import { quoteOf } from '../../data-access/quote';
     EurosPipe,
     ProductOptions,
     OptionsWizard,
+    IngredientsEditor,
     LineNote,
     OrderDialog,
     ShareButtons,
@@ -99,13 +101,17 @@ export class ProductPage {
     },
     computation: (key) => key.endsWith('|true'),
   });
+  /** Dialogue d'échange d'ingrédients, ouvert depuis la rubrique « Composition ». */
+  protected readonly ingredientsOpen = linkedSignal<string, boolean>({
+    source: () => `${this.id()}|${this.ligne() ?? ''}`,
+    computation: () => false,
+  });
   private readonly customization = computed(() => {
     const product = this.product();
     if (!product) {
       return NO_CUSTOMIZATION;
     }
-    const names = new Map(this.replacements().map((r) => [r.id, r.name]));
-    return toCustomization(product, this.state(), (id) => names.get(id) ?? '');
+    return toCustomization(product, this.state(), ingredientNamer(product, this.replacements()));
   });
   protected readonly canAdd = computed(
     () => !!this.product()?.isAvailable && this.missing().length === 0,

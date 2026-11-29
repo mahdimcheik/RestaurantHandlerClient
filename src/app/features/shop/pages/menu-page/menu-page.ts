@@ -28,6 +28,8 @@ import {
   prefilledChoices,
 } from '../../../../shared/ordering/menu-slots';
 import { LineNote } from '../../../../shared/ordering/line-note';
+import { IngredientsEditor } from '../../../../shared/ordering/ingredients-editor';
+import { ingredientNamer } from '../../../../shared/ordering/model';
 import { OptionsWizard } from '../../../../shared/ordering/options-wizard';
 import { ProductOptions } from '../../../../shared/ordering/product-options';
 import { PublicStore } from '../../../../shared/services/public-store.service';
@@ -50,6 +52,7 @@ import { quoteOf } from '../../data-access/quote';
     MenuSlots,
     ProductOptions,
     OptionsWizard,
+    IngredientsEditor,
     LineNote,
     OrderDialog,
     ShareButtons,
@@ -102,6 +105,8 @@ export class MenuPage {
   protected readonly editState = signal<CustomizationState>(EMPTY_STATE);
   /** Assistant des groupes d'options du produit en cours, par-dessus la fiche du menu. */
   protected readonly wizardOpen = signal(false);
+  /** Dialogue d'échange d'ingrédients du produit en cours. */
+  protected readonly ingredientsOpen = signal(false);
   protected readonly editMissing = computed(() => {
     const editing = this.editing();
     return editing ? missingGroups(editing.product, this.editState()) : [];
@@ -148,22 +153,29 @@ export class MenuPage {
     if (!editing || this.editMissing().length > 0) {
       return;
     }
-    const names = new Map(this.replacements().map((r) => [r.id, r.name]));
     const customization = toCustomization(
       editing.product,
       this.editState(),
-      (id) => names.get(id) ?? '',
+      ingredientNamer(editing.product, this.replacements()),
     );
     this.choices.update((choices) =>
       choices.map((choice) => (choice === editing.choice ? { ...choice, customization } : choice)),
     );
     this.wizardOpen.set(false);
+    this.ingredientsOpen.set(false);
     this.editing.set(null);
   }
 
   protected cancelCustomization(): void {
     this.wizardOpen.set(false);
+    this.ingredientsOpen.set(false);
     this.editing.set(null);
+  }
+
+  /** Échange validé ou abandonné : retour à la composition du produit. */
+  protected ingredientsDone(): void {
+    this.ingredientsOpen.set(false);
+    queueMicrotask(() => this.heading()?.nativeElement.focus());
   }
 
   /** Options choisies : retour à la composition du produit (remplacements), puis « Valider ». */

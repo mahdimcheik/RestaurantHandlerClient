@@ -11,41 +11,46 @@ export function requiresChoice(product: CustomizableProduct): boolean {
   return product.groups.some((group) => group.min > 0);
 }
 
-/** Quelque chose à personnaliser : un ingrédient retirable ou un groupe d'options. */
+/**
+ * Quelque chose à personnaliser : un ingrédient (à retirer, ou à doubler dans l'échange) ou un
+ * groupe d'options.
+ */
 export function isCustomizable(product: CustomizableProduct): boolean {
-  return product.ingredients.some((i) => i.isRemovable) || product.groups.length > 0;
+  return product.ingredients.length > 0 || product.groups.length > 0;
 }
 
-/** Réglage d'un ingrédient de la composition : retiré, ou remplacé par un autre. */
-export interface IngredientChange {
-  removed: boolean;
-  replacementId: string | null;
-}
-
+/**
+ * Personnalisation en cours : ingrédients de la composition retirés, ingrédients ajoutés (un
+ * remplaçant proposé ou un ingrédient de base doublé, une fois chacun) et quantité par
+ * identifiant de choix d'option.
+ */
 export interface CustomizationState {
-  ingredients: Record<string, IngredientChange>;
-  /** Quantité par identifiant de choix d'option. */
+  removed: readonly string[];
+  added: readonly string[];
   choices: Record<string, number>;
 }
 
-export const EMPTY_STATE: CustomizationState = { ingredients: {}, choices: {} };
+export const EMPTY_STATE: CustomizationState = { removed: [], added: [], choices: {} };
 
+/** Un ancien remplacement par paire (panier stocké) se relit en retrait puis ajout. */
 export function stateOf(customization: Customization): CustomizationState {
-  const state: CustomizationState = { ingredients: {}, choices: {} };
+  const removed: string[] = [];
+  const added: string[] = [];
+  const choices: Record<string, number> = {};
   for (const modification of customization.modifications) {
     if (modification.type === 'Remove') {
-      state.ingredients[modification.ingredientId] = { removed: true, replacementId: null };
+      removed.push(modification.ingredientId);
+    } else if (modification.type === 'Supplement') {
+      added.push(modification.ingredientId);
     } else if (modification.type === 'Replace' && modification.substituteIngredientId) {
-      state.ingredients[modification.ingredientId] = {
-        removed: false,
-        replacementId: modification.substituteIngredientId,
-      };
+      removed.push(modification.ingredientId);
+      added.push(modification.substituteIngredientId);
     }
   }
   for (const choice of customization.optionChoices) {
-    state.choices[choice.choiceId] = choice.quantity ?? 1;
+    choices[choice.choiceId] = choice.quantity ?? 1;
   }
-  return state;
+  return { removed: [...new Set(removed)], added: [...new Set(added)], choices };
 }
 
 /** Nombre de choix retenus dans un groupe (quantités comprises). */
@@ -113,12 +118,19 @@ export function stepChoice(
   return { ...state, choices: { ...state.choices, [choice.id]: quantity } };
 }
 
-export function setIngredient(
+export function setSwap(
   state: CustomizationState,
-  ingredientId: string,
-  change: IngredientChange,
+  removed: readonly string[],
+  added: readonly string[],
 ): CustomizationState {
-  return { ...state, ingredients: { ...state.ingredients, [ingredientId]: change } };
+  return { ...state, removed, added };
+}
+
+/** Retiré par le client, ou d'office s'il est retirable et en rupture. */
+export function isRemoved(ingredient: ProductIngredient, state: CustomizationState): boolean {
+  return (
+    ingredient.isRemovable && (state.removed.includes(ingredient.id) || !ingredient.isAvailable)
+  );
 }
 
 /** Règle d'un groupe ou d'un emplacement, à lire à côté de son titre. */
@@ -130,8 +142,8 @@ export function ruleText(min: number, max: number): string {
 }
 
 /**
- * Personnalisation au format du panier, avec ses libellés pour le ticket. `ingredientName`
- * donne le nom d'un remplaçant.
+ * Personnalisation au format du panier, avec ses libellés pour le ticket : retraits (« Sans X »),
+ * ajouts (« + Y ») puis choix d'options. `ingredientName` donne le nom d'un ingrédient ajouté.
  */
 export function toCustomization(
   product: CustomizableProduct,
@@ -140,21 +152,14 @@ export function toCustomization(
 ): Customization {
   const result: Customization = { modifications: [], optionChoices: [], labels: [] };
   for (const ingredient of product.ingredients) {
-    const change = state.ingredients[ingredient.id];
-    if (!ingredient.isRemovable) {
-      continue;
-    }
-    if (!change?.replacementId && (change?.removed || !ingredient.isAvailable)) {
+    if (isRemoved(ingredient, state)) {
       result.modifications.push({ type: 'Remove', ingredientId: ingredient.id });
       result.labels.push(removalLabel(ingredient));
-    } else if (change?.replacementId) {
-      result.modifications.push({
-        type: 'Replace',
-        ingredientId: ingredient.id,
-        substituteIngredientId: change.replacementId,
-      });
-      result.labels.push(`${ingredient.name} → ${ingredientName(change.replacementId)}`);
     }
+  }
+  for (const id of state.added) {
+    result.modifications.push({ type: 'Supplement', ingredientId: id });
+    result.labels.push(`+ ${ingredientName(id)}`);
   }
   for (const group of product.groups) {
     for (const choice of group.choices) {
@@ -166,6 +171,15 @@ export function toCustomization(
     }
   }
   return result;
+}
+
+/** Résumé de l'échange sur la fiche (« Sans Oignon », « + Chèvre »), sans les options. */
+export function swapSummary(
+  product: CustomizableProduct,
+  state: CustomizationState,
+  ingredientName: (id: string) => string,
+): string[] {
+  return toCustomization(product, { ...state, choices: {} }, ingredientName).labels;
 }
 
 function removalLabel(ingredient: ProductIngredient): string {

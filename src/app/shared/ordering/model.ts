@@ -228,16 +228,57 @@ export function fromPublicMenu(menu: PublicMenu): ComposableMenu {
   };
 }
 
+/** Ingrédient à ajouter dans l'échange : un remplaçant proposé ou un ingrédient de base doublé. */
+export interface SwapCandidate {
+  id: string;
+  name: string;
+  priceCents: number | null;
+  /** Déjà dans la composition : l'ajouter le double. */
+  isBase: boolean;
+}
+
 /**
- * Surcoût affiché d'un remplacement : `max(0, écart des prix de référence)`, ou `null` si les
- * prix ne sont pas connus. Simple indication : le serveur recalcule (R2).
+ * Ingrédients proposés à l'ajout (R4) : ceux de la composition encore disponibles (pour les
+ * doubler), puis les remplaçants proposés qui n'en font pas partie.
  */
-export function replacementSurcharge(
-  ingredient: ProductIngredient,
-  replacement: ReplacementOption,
+export function swapCandidates(
+  product: CustomizableProduct,
+  replacements: readonly ReplacementOption[],
+): SwapCandidate[] {
+  const base = product.ingredients
+    .filter((ingredient) => ingredient.isAvailable)
+    .map(({ id, name, priceCents }) => ({ id, name, priceCents, isBase: true }));
+  const inProduct = new Set(product.ingredients.map((ingredient) => ingredient.id));
+  const others = replacements
+    .filter((replacement) => !inProduct.has(replacement.id))
+    .map(({ id, name, priceCents }) => ({ id, name, priceCents, isBase: false }));
+  return [...base, ...others];
+}
+
+/**
+ * Surcoût affiché d'un échange : `max(0, Σ prix ajoutés − Σ prix retirés)` (ADR-0015), ou
+ * `null` si un prix n'est pas connu. Simple indication : le serveur recalcule (R2).
+ */
+export function swapSurcharge(
+  removed: readonly { priceCents: number | null }[],
+  added: readonly { priceCents: number | null }[],
 ): number | null {
-  if (ingredient.priceCents === null || replacement.priceCents === null) {
+  const prices = [...removed, ...added].map((item) => item.priceCents);
+  if (prices.some((price) => price === null)) {
     return null;
   }
-  return Math.max(0, replacement.priceCents - ingredient.priceCents);
+  const sum = (items: readonly { priceCents: number | null }[]) =>
+    items.reduce((total, item) => total + (item.priceCents ?? 0), 0);
+  return Math.max(0, sum(added) - sum(removed));
+}
+
+/** Nom d'un ingrédient retiré ou ajouté (libellés du ticket et du résumé), `''` si inconnu. */
+export function ingredientNamer(
+  product: CustomizableProduct,
+  replacements: readonly ReplacementOption[],
+): (id: string) => string {
+  const names = new Map<string, string>();
+  replacements.forEach((r) => names.set(r.id, r.name));
+  product.ingredients.forEach((i) => names.set(i.id, i.name));
+  return (id) => names.get(id) ?? '';
 }

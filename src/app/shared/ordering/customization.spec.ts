@@ -7,13 +7,20 @@ import {
   requiresChoice,
   stateOf,
   stepChoice,
+  swapSummary,
   toCustomization,
   unavailableMessage,
   withForcedRemovals,
   lineWithForcedRemovals,
 } from './customization';
 import { OrderLine } from './cart';
-import { fromManageProduct, fromPublicProduct, replacementSurcharge } from './model';
+import {
+  fromManageProduct,
+  fromPublicProduct,
+  ingredientNamer,
+  swapCandidates,
+  swapSurcharge,
+} from './model';
 
 const manageProduct = (id: string, name: string, extra: Partial<ProductDetails> = {}) =>
   fromManageProduct({
@@ -75,30 +82,43 @@ describe('customization', () => {
     expect(missingGroups(burger, state)).toEqual([]);
   });
 
-  it('produit retraits, remplacements et choix, avec leurs libellés', () => {
+  it('produit retraits, ajouts et choix, avec leurs libellés', () => {
     const customization = toCustomization(
       burger,
-      {
-        ingredients: {
-          oignon: { removed: true, replacementId: null },
-          cheddar: { removed: false, replacementId: 'chevre' },
-          pain: { removed: true, replacementId: null },
-        },
-        choices: { coca: 2 },
-      },
-      () => 'Chèvre',
+      { removed: ['oignon', 'pain'], added: ['chevre', 'cheddar'], choices: { coca: 2 } },
+      (id) => ({ chevre: 'Chèvre', cheddar: 'Cheddar' })[id] ?? '',
     );
 
+    // Le pain n'est pas retirable : il reste servi.
     expect(customization.modifications).toEqual([
       { type: 'Remove', ingredientId: 'oignon' },
-      { type: 'Replace', ingredientId: 'cheddar', substituteIngredientId: 'chevre' },
+      { type: 'Supplement', ingredientId: 'chevre' },
+      { type: 'Supplement', ingredientId: 'cheddar' },
     ]);
     expect(customization.optionChoices).toEqual([{ choiceId: 'coca', quantity: 2 }]);
-    expect(customization.labels).toEqual(['Sans Oignon', 'Cheddar → Chèvre', 'Coca × 2']);
-    expect(stateOf(customization).ingredients['cheddar']).toEqual({
-      removed: false,
-      replacementId: 'chevre',
+    expect(customization.labels).toEqual(['Sans Oignon', '+ Chèvre', '+ Cheddar', 'Coca × 2']);
+    expect(stateOf(customization)).toEqual({
+      removed: ['oignon'],
+      added: ['chevre', 'cheddar'],
+      choices: { coca: 2 },
     });
+  });
+
+  it('relit un ancien remplacement par paire en retrait puis ajout', () => {
+    const state = stateOf({
+      modifications: [
+        { type: 'Replace', ingredientId: 'cheddar', substituteIngredientId: 'chevre' },
+      ],
+      optionChoices: [],
+      labels: ['Cheddar → Chèvre'],
+    });
+    expect(state).toEqual({ removed: ['cheddar'], added: ['chevre'], choices: {} });
+  });
+
+  it('résume l’échange sans les options, avec les noms de base et des remplaçants', () => {
+    const name = ingredientNamer(burger, [{ id: 'chevre', name: 'Chèvre', priceCents: null }]);
+    const state = { removed: ['oignon'], added: ['chevre', 'cheddar'], choices: { coca: 1 } };
+    expect(swapSummary(burger, state, name)).toEqual(['Sans Oignon', '+ Chèvre', '+ Cheddar']);
   });
 
   it('écarte les groupes archivés et trie groupes et choix', () => {
@@ -128,13 +148,13 @@ describe('customization', () => {
 
   it('liste les choix retenus d’un groupe pour le récapitulatif', () => {
     const drinks = burger.groups[0];
-    expect(chosenLabels(drinks, { ingredients: {}, choices: {} })).toEqual([]);
-    expect(chosenLabels(drinks, { ingredients: {}, choices: { coca: 2, eau: 0 } })).toEqual([
+    expect(chosenLabels(drinks, { removed: [], added: [], choices: {} })).toEqual([]);
+    expect(chosenLabels(drinks, { removed: [], added: [], choices: { coca: 2, eau: 0 } })).toEqual([
       'Coca × 2',
     ]);
   });
 
-  it('lit la carte publique : rupture d’un ingrédient retirable et surcoût de remplacement', () => {
+  it('lit la carte publique : rupture d’un ingrédient retirable et surcoût global de l’échange', () => {
     const product = fromPublicProduct({
       id: 'p9',
       name: 'Burger',
@@ -151,15 +171,37 @@ describe('customization', () => {
           isForcedRemoved: true,
           priceCents: 100,
         },
+        {
+          ingredientId: 'jambon',
+          name: 'Jambon',
+          isRemovable: true,
+          isForcedRemoved: false,
+          priceCents: 300,
+        },
       ],
       optionGroups: [],
     });
-    const cheddar = product.ingredients[0];
+    const [cheddar, jambon] = product.ingredients;
     expect(cheddar.isAvailable).toBe(false);
-    expect(replacementSurcharge(cheddar, { id: 'chevre', name: 'Chèvre', priceCents: 250 })).toBe(
-      150,
-    );
-    expect(replacementSurcharge(cheddar, { id: 'tomate', name: 'Tomate', priceCents: 50 })).toBe(0);
+    const chevre = { priceCents: 200 };
+    const poivron = { priceCents: 100 };
+    // Retirer 1 € + 3 €, ajouter 2 € + 1 € : rien à payer, jamais de baisse.
+    expect(swapSurcharge([cheddar, jambon], [chevre, poivron])).toBe(0);
+    expect(swapSurcharge([cheddar], [chevre, poivron])).toBe(200);
+    expect(swapSurcharge([], [{ priceCents: null }])).toBeNull();
+  });
+
+  it('propose à l’ajout les ingrédients de base disponibles puis les autres remplaçants', () => {
+    const candidates = swapCandidates(burger, [
+      { id: 'chevre', name: 'Chèvre', priceCents: 200 },
+      { id: 'cheddar', name: 'Cheddar', priceCents: 80 },
+    ]);
+    expect(candidates.map((c) => [c.id, c.isBase])).toEqual([
+      ['oignon', true],
+      ['pain', true],
+      ['cheddar', true],
+      ['chevre', false],
+    ]);
   });
 });
 
@@ -176,19 +218,17 @@ describe('rupture d’un ingrédient retirable', () => {
   const plain = { modifications: [], optionChoices: [], labels: [] };
 
   it('retire d’office l’ingrédient en rupture sur la fiche', () => {
-    const result = toCustomization(pizza, { ingredients: {}, choices: {} }, () => '');
+    const result = toCustomization(pizza, { removed: [], added: [], choices: {} }, () => '');
     expect(result.modifications).toEqual([{ type: 'Remove', ingredientId: 'tomate' }]);
     expect(result.labels).toEqual(['Sans Tomate (rupture)']);
   });
 
-  it('garde le remplacement choisi à la place du retrait', () => {
-    const state = {
-      ingredients: { tomate: { removed: false, replacementId: 'chevre' } },
-      choices: {},
-    };
+  it('garde le retrait imposé même si un autre ingrédient est ajouté', () => {
+    const state = { removed: [], added: ['chevre'], choices: {} };
     const result = toCustomization(pizza, state, () => 'Chèvre');
     expect(result.modifications).toEqual([
-      { type: 'Replace', ingredientId: 'tomate', substituteIngredientId: 'chevre' },
+      { type: 'Remove', ingredientId: 'tomate' },
+      { type: 'Supplement', ingredientId: 'chevre' },
     ]);
   });
 
