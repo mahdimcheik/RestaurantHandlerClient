@@ -1,0 +1,88 @@
+@if (error()) {
+  <p class="alert alert--error" role="alert">{{ error() }}</p>
+}
+@if (groupLinks().links.length === 0) {
+  <p class="empty">Aucun groupe d'options sur {{ owner() }}.</p>
+} @else {
+  <ol class="stack-list">
+    @for (link of groupsForm.links; track link; let i = $index, first = $first, last = $last) {
+      @let model = groupLinks().links[i];
+      @let group = groupsById().get(model.id);
+      @let label = group?.label ?? '';
+      <li class="stack-list__item">
+        <div class="stack-list__head">
+          <div>
+            <a class="stack-list__title" [routerLink]="['/gestion/options', model.id]">
+              {{ label }}
+            </a>
+            @if (group) {
+              <p class="stack-list__meta">
+                Groupe : {{ group.minChoices }} à {{ group.maxChoices }} choix ·
+                {{ group.choices.length }} proposés
+              </p>
+            }
+          </div>
+          <div class="stack-list__tools">
+            <app-move-buttons
+              [name]="label"
+              [first]="first"
+              [last]="last"
+              (moved)="moveGroup(i, $event)"
+            />
+            <button
+              type="button"
+              class="icon-button"
+              (click)="removeGroup(i)"
+              title="Retirer « {{ label }} »"
+            >
+              <app-icon name="remove" />
+            </button>
+          </div>
+        </div>
+        <app-checkbox-field [field]="link.custom">
+          Nombre de choix propre à {{ owner() }}
+        </app-checkbox-field>
+        @if (model.custom) {
+          <div class="form__row">
+            <app-number-field [field]="link.minChoices" label="Minimum de choix" />
+            <app-number-field [field]="link.maxChoices" label="Maximum de choix" />
+          </div>
+        }
+      </li>
+    }
+  </ol>
+}
+
+<div class="toolbar">
+  <button type="button" class="btn btn--outline btn--icon" (click)="openDialog()">
+    <app-icon name="plus" />
+    <span>Ajouter un groupe</span>
+  </button>
+</div>
+
+<app-modal-dialog title="Ajouter un groupe d'options">
+  @if (availableGroups().length > 0) {
+    <div class="field">
+      <label class="field__label" for="group-to-add"> Groupe </label>
+      <select #groupBox id="group-to-add" (change)="groupToAdd.set(groupBox.value)">
+        <option value="" [selected]="groupToAdd() === ''">Choisir…</option>
+        @for (group of availableGroups(); track group.id) {
+          <option [value]="group.id" [selected]="groupToAdd() === group.id">
+            {{ group.label }}
+          </option>
+        }
+      </select>
+    </div>
+  } @else {
+    <p class="sheet__lead">Tous les groupes d'options sont déjà sur {{ owner() }}.</p>
+  }
+  <a routerLink="/gestion/options/nouveau"> Créer un nouveau groupe </a>
+  <div class="form__actions">
+    @if (availableGroups().length > 0) {
+      <button type="button" class="btn" [disabled]="groupToAdd() === ''" (click)="addGroup()">
+        Ajouter
+      </button>
+    }
+    <button type="button" class="btn btn--outline" (click)="dialog()?.close()">Annuler</button>
+  </div>
+</app-modal-dialog>

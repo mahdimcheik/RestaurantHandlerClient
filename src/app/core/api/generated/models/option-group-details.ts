@@ -11,6 +11,7 @@ export interface OptionGroupDetails {
   label: string;
   maxChoices: number;
   maxPerChoice: number;
+  menuCount: number;
   minChoices: number;
   position: number;
   productCount: number;

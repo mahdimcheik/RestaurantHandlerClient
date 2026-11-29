@@ -1,6 +1,7 @@
 import { OptionGroupDetails, ProductDetails } from '../../core/api/generated';
 import {
   chosenLabels,
+  EMPTY_STATE,
   isCustomizable,
   missingGroups,
   pickChoice,
@@ -16,8 +17,10 @@ import {
 import { OrderLine } from './cart';
 import {
   fromManageProduct,
+  fromPublicMenu,
   fromPublicProduct,
   ingredientNamer,
+  menuAsProduct,
   swapCandidates,
   swapSurcharge,
 } from './model';
@@ -49,6 +52,7 @@ const group = (extra: Partial<OptionGroupDetails> = {}): OptionGroupDetails => (
   isArchived: false,
   position: 0,
   productCount: 1,
+  menuCount: 0,
   choices: [
     { id: 'coca', name: 'Coca', position: 0, extraPriceCents: 0, isAvailable: true },
     { id: 'eau', name: 'Eau', position: 1, extraPriceCents: 0, isAvailable: true },
@@ -189,6 +193,36 @@ describe('customization', () => {
     expect(swapSurcharge([cheddar, jambon], [chevre, poivron])).toBe(0);
     expect(swapSurcharge([cheddar], [chevre, poivron])).toBe(200);
     expect(swapSurcharge([], [{ priceCents: null }])).toBeNull();
+  });
+
+  it('lit les suppléments d’un menu et les choisit comme les options d’un produit', () => {
+    const menu = fromPublicMenu({
+      id: 'm1',
+      name: 'Menu midi',
+      priceCents: 1300,
+      isAvailable: true,
+      slots: [],
+      optionGroups: [
+        {
+          id: 'g9',
+          label: 'Suppléments',
+          minChoices: 0,
+          maxChoices: 2,
+          maxPerChoice: 1,
+          choices: [{ id: 'fries', name: 'Frites', extraPriceCents: 150, isAvailable: true }],
+        },
+      ],
+    });
+    const product = menuAsProduct(menu);
+    const state = { ...EMPTY_STATE, choices: { fries: 1 } };
+
+    expect(product.ingredients).toEqual([]);
+    expect(missingGroups(product, EMPTY_STATE)).toEqual([]);
+    expect(toCustomization(product, state, () => '')).toEqual({
+      modifications: [],
+      optionChoices: [{ choiceId: 'fries', quantity: 1 }],
+      labels: ['Frites'],
+    });
   });
 
   it('propose à l’ajout les ingrédients de base disponibles puis les autres remplaçants', () => {

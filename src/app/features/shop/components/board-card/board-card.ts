@@ -133,6 +133,7 @@ export class BoardCard {
         allergens: allergenText(dish.optionAllergens?.get(option.productId)),
       })),
     }));
-    return [...ingredients, ...options, ...slots];
+    // Rubriques d'un menu avant ses suppléments, choisis en dernier.
+    return [...ingredients, ...slots, ...options];
   });
 }

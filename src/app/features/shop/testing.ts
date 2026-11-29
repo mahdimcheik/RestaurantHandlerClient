@@ -67,6 +67,7 @@ export const CARD: PublicCard = {
       name: 'Menu midi',
       priceCents: 1300,
       isAvailable: true,
+      optionGroups: [],
       slots: [
         {
           id: 's-plat',

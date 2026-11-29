@@ -115,7 +115,8 @@
               type="button"
               class="btn-brand btn-brand--solid sheet__add"
               [disabled]="!complete()"
-              (click)="add()"
+              [attr.aria-haspopup]="menu.groups.length > 0 ? 'dialog' : null"
+              (click)="openExtrasOrAdd()"
             >
               @if (line()) {
                 Mettre à jour
@@ -132,8 +133,25 @@
               Complétez chaque rubrique selon la règle indiquée à côté de son titre.
             </p>
           }
-          @if (issue()) {
+          @if (issue() && !extrasOpen()) {
             <p class="alert alert--error" role="alert">{{ issue() }}</p>
+          }
+
+          @if (menuProduct(); as menuProduct) {
+            <app-order-dialog labelledBy="wizard-title" [(open)]="extrasOpen">
+              @if (extrasOpen()) {
+                <app-options-wizard
+                  [product]="menuProduct"
+                  [(state)]="extrasState"
+                  [withNote]="false"
+                  [total]="quote.total()"
+                  [issue]="issue()"
+                  [submitLabel]="line() ? 'Mettre à jour' : 'Ajouter au panier'"
+                  (submit)="add()"
+                  (back)="extrasOpen.set(false)"
+                />
+              }
+            </app-order-dialog>
           }
         }
       </article>

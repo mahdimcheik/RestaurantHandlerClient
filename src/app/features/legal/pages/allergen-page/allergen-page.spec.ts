@@ -40,6 +40,7 @@ const card: PublicCard = {
       name: 'Menu midi',
       priceCents: 1200,
       isAvailable: true,
+      optionGroups: [],
       slots: [
         {
           id: 'plat',

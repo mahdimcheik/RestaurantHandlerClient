@@ -5,6 +5,7 @@ import {
   MenusApi,
   MenuSlotWrite,
   MenuWrite,
+  ProductOptionGroupWrite,
   ReorderRequest,
   SlotOptionsUpdate,
   ManageMenusGet$Params,
@@ -79,5 +80,12 @@ export class MenusService {
     return this.api
       .manageMenusIdSlotsSlotIdOptionsPut({ id, slotId, body })
       .pipe(unwrap(), refresh(this.store.menus));
+  }
+
+  /** Groupes d'options du menu entier (suppléments), dans l'ordre d'affichage. */
+  setOptionGroups(id: string, optionGroups: ProductOptionGroupWrite[]): Observable<MenuDetails> {
+    return this.api
+      .manageMenusIdOptionGroupsPut({ id, body: { optionGroups } })
+      .pipe(unwrap(), refresh(this.store.menus, this.store.optionGroups));
   }
 }

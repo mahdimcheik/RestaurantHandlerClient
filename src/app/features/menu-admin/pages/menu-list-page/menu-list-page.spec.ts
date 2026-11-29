@@ -14,6 +14,7 @@ const menu = (id: string, name: string, position: number): MenuDetails => ({
   vatRate: 10,
   isActive: true,
   isArchived: false,
+  optionGroups: [],
   slots: [],
 });
 

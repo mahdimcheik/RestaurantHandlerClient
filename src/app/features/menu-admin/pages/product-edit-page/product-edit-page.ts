@@ -1,10 +1,9 @@
 import { Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { applyEach, form, required, submit } from '@angular/forms/signals';
+import { form, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom, tap } from 'rxjs';
+import { firstValueFrom, map, tap } from 'rxjs';
 import {
-  OptionGroupDetails,
   ProductDetails,
   ProductKind,
   ProductOptionGroupWrite,
@@ -14,8 +13,6 @@ import { apiErrorMessage } from '../../../../core/http/api-error';
 import {
   eurosRule,
   focusFirstInvalid,
-  integerRange,
-  maxAtLeastMin,
   lengthRule,
   nameRules,
   requiredMessage,
@@ -24,19 +21,15 @@ import {
 import { ProductsService } from '../../../../shared/services/products.service';
 import { StoreService } from '../../../../shared/services/store.service';
 import { CheckboxField } from '../../../../shared/ui/checkbox-field/checkbox-field';
-import { Icon } from '../../../../shared/ui/icon/icon';
 import { ImageField } from '../../../../shared/ui/image-field/image-field';
-import { ModalDialog } from '../../../../shared/ui/modal-dialog/modal-dialog';
-import { NumberField } from '../../../../shared/ui/number-field/number-field';
 import { SelectField, SelectOption } from '../../../../shared/ui/select-field/select-field';
 import { TextField } from '../../../../shared/ui/text-field/text-field';
 import { TextareaField } from '../../../../shared/ui/textarea-field/textarea-field';
 import { centsToInput, parseEuros } from '../../../../shared/utils/money';
 import { VAT_RATES } from '../../catalog-options';
 import { ArchiveButton } from '../../components/archive-button';
-import { MoveButtons } from '../../components/move-buttons';
-import { moveItem } from '../../reorder';
 import { ProductComposition } from '../../components/product-composition/product-composition';
+import { OptionGroupLinks } from '../../components/option-group-links/option-group-links';
 
 interface ProductModel {
   name: string;
@@ -74,29 +67,6 @@ const toWrite = (model: ProductModel): ProductWrite => ({
   isActive: model.isActive,
 });
 
-/** Groupe proposé sur le produit ; les nombres ne sont envoyés que s'ils lui sont propres. */
-interface GroupLinkModel {
-  id: string;
-  custom: boolean;
-  minChoices: number;
-  maxChoices: number;
-}
-
-const toLink = (group: OptionGroupDetails): GroupLinkModel => {
-  const rules = group.productRules ?? group;
-  return {
-    id: group.id,
-    custom: group.productRules != null,
-    minChoices: rules.minChoices,
-    maxChoices: rules.maxChoices,
-  };
-};
-
-const toLinkWrite = (link: GroupLinkModel): ProductOptionGroupWrite => ({
-  optionGroupId: link.id,
-  rules: link.custom ? { minChoices: link.minChoices, maxChoices: link.maxChoices } : undefined,
-});
-
 /**
  * Création (`/nouveau`) ou modification (`/:id`) d'un produit, de sa composition et de ses groupes
  * d'options. « Enregistrer » (en-tête) envoie les informations puis ce qui a changé dans la
@@ -106,17 +76,14 @@ const toLinkWrite = (link: GroupLinkModel): ProductOptionGroupWrite => ({
   selector: 'app-product-edit-page',
   imports: [
     RouterLink,
-    Icon,
     TextField,
     TextareaField,
     SelectField,
     CheckboxField,
-    NumberField,
     ImageField,
     ArchiveButton,
-    MoveButtons,
     ProductComposition,
-    ModalDialog,
+    OptionGroupLinks,
   ],
   templateUrl: './product-edit-page.html',
 })
@@ -162,33 +129,12 @@ export class ProductEditPage {
   protected readonly notice = signal('');
   protected readonly archiving = signal(false);
 
-  /** Groupes proposés, dans l'ordre d'affichage ; enregistrés à part du formulaire. */
-  protected readonly groupLinks = linkedSignal(() => ({
-    links: this.product.value()?.optionGroups.map(toLink) ?? [],
-  }));
-  protected readonly groupsForm = form(this.groupLinks, (path) => {
-    applyEach(path.links, (link) => {
-      integerRange(link.minChoices, 0, 20);
-      integerRange(link.maxChoices, 1, 20);
-      maxAtLeastMin(link.maxChoices, link.minChoices);
-    });
-  });
-  protected readonly groupsById = computed(
-    () => new Map(this.store.optionGroups.value().map((group) => [group.id, group])),
-  );
-  protected readonly availableGroups = computed(() => {
-    const used = new Set(this.groupLinks().links.map((link) => link.id));
-    return this.store.optionGroups.value().filter((group) => !used.has(group.id));
-  });
-  /** Groupes tels qu'enregistrés, pour n'envoyer la liste que si elle a changé. */
-  private readonly savedLinks = linkedSignal(() => ({
-    links: this.product.value()?.optionGroups.map(toLink) ?? [],
-  }));
-  protected readonly groupToAdd = signal('');
-  protected readonly groupsError = signal('');
   protected readonly saving = signal(false);
-  protected readonly groupDialog = viewChild(ModalDialog);
   private readonly composition = viewChild(ProductComposition);
+  private readonly groupLinks = viewChild(OptionGroupLinks);
+
+  protected readonly persistGroups = (links: ProductOptionGroupWrite[]) =>
+    this.products.setOptionGroups(this.id()!, links).pipe(map((product) => product.optionGroups));
 
   protected readonly uploadImage = (file: File) =>
     this.products
@@ -202,7 +148,6 @@ export class ProductEditPage {
 
   constructor() {
     this.store.categories.load();
-    this.store.optionGroups.load();
   }
 
   protected async onSubmit(event: Event): Promise<void> {
@@ -219,10 +164,10 @@ export class ProductEditPage {
         await this.create();
       } else if (
         (await validateForm(this.form)) &&
-        (await validateForm(this.groupsForm)) &&
+        (await (this.groupLinks()?.validate() ?? true)) &&
         (await this.saveInfo(id)) &&
         (await (this.composition()?.save() ?? true)) &&
-        (await this.saveGroups(id))
+        (await (this.groupLinks()?.save() ?? true))
       ) {
         this.notice.set('Modifications enregistrées.');
       }
@@ -256,52 +201,6 @@ export class ProductEditPage {
       this.error.set(apiErrorMessage(error));
       return false;
     }
-  }
-
-  protected openGroupDialog(): void {
-    this.groupToAdd.set('');
-    this.groupDialog()?.open();
-  }
-
-  protected addGroup(): void {
-    const group = this.groupsById().get(this.groupToAdd());
-    if (group) {
-      this.updateLinks((links) => [...links, toLink({ ...group, productRules: undefined })]);
-      this.groupToAdd.set('');
-      this.groupDialog()?.close();
-    }
-  }
-
-  protected moveGroup(index: number, offset: -1 | 1): void {
-    this.updateLinks((links) => moveItem(links, index, offset));
-  }
-
-  protected removeGroup(index: number): void {
-    this.updateLinks((links) => links.filter((_, i) => i !== index));
-  }
-
-  /** Enregistre les groupes s'ils ont changé (saisie déjà validée) ; faux si l'API refuse. */
-  private async saveGroups(id: string): Promise<boolean> {
-    this.groupsError.set('');
-    if (JSON.stringify(this.groupLinks()) === JSON.stringify(this.savedLinks())) {
-      return true;
-    }
-    try {
-      const updated = await firstValueFrom(
-        this.products.setOptionGroups(id, this.groupLinks().links.map(toLinkWrite)),
-      );
-      const links = { links: updated.optionGroups.map(toLink) };
-      this.groupLinks.set(links);
-      this.savedLinks.set(links);
-      return true;
-    } catch (error) {
-      this.groupsError.set(apiErrorMessage(error));
-      return false;
-    }
-  }
-
-  private updateLinks(change: (links: GroupLinkModel[]) => GroupLinkModel[]): void {
-    this.groupLinks.update((model) => ({ links: change(model.links) }));
   }
 
   protected async toggleAvailability(): Promise<void> {

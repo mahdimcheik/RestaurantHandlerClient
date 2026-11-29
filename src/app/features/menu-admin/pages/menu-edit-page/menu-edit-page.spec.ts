@@ -2,9 +2,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { CategoryDetails, MenuDetails, ProductDetails } from '../../../../core/api/generated';
+import {
+  CategoryDetails,
+  MenuDetails,
+  OptionGroupDetails,
+  ProductDetails,
+} from '../../../../core/api/generated';
 import {
   clickButton,
+  control,
   envelope,
   fill,
   polyfillDialog,
@@ -48,6 +54,7 @@ const formula: MenuDetails = {
   position: 0,
   isActive: true,
   isArchived: false,
+  optionGroups: [],
   slots: [
     {
       id: 's1',
@@ -57,6 +64,22 @@ const formula: MenuDetails = {
       maxChoices: 1,
       options: [{ productId: 'p1', productName: 'Burger', extraPriceCents: 0 }],
     },
+  ],
+};
+
+const supplements: OptionGroupDetails = {
+  id: 'g9',
+  label: 'Suppléments',
+  position: 0,
+  minChoices: 0,
+  maxChoices: 2,
+  maxPerChoice: 1,
+  isArchived: false,
+  productCount: 0,
+  menuCount: 1,
+  choices: [
+    { id: 'c1', name: 'Frites', extraPriceCents: 150, position: 0, isAvailable: true },
+    { id: 'c2', name: 'Cookie', extraPriceCents: 200, position: 1, isAvailable: true },
   ],
 };
 
@@ -123,6 +146,9 @@ describe('MenuEditPage — emplacements', () => {
   beforeEach(async () => {
     ({ fixture, http } = setup('m1'));
     http.expectOne('/manage/menus/m1').flush(envelope(formula));
+    await Promise.resolve();
+    TestBed.tick();
+    http.expectOne('/manage/option-groups').flush(envelope([supplements]));
     await fixture.whenStable();
   });
 
@@ -211,5 +237,77 @@ describe('MenuEditPage — emplacements', () => {
       (option: Element) => option.getAttribute('value'),
     );
     expect(offered).toEqual(['p2']);
+  });
+});
+
+describe('MenuEditPage — suppléments', () => {
+  let fixture: ComponentFixture<MenuEditPage>;
+  let http: HttpTestingController;
+  const linked: MenuDetails = { ...formula, optionGroups: [supplements] };
+
+  beforeEach(async () => {
+    ({ fixture, http } = setup('m1'));
+    http.expectOne('/manage/menus/m1').flush(envelope(linked));
+    await Promise.resolve();
+    TestBed.tick();
+    http.expectOne('/manage/option-groups').flush(envelope([supplements]));
+    await fixture.whenStable();
+  });
+
+  afterEach(() => http.verify());
+
+  /** Répond à l'action, puis aux rechargements des caches (lectures GET). */
+  async function respond(url: string, menu: MenuDetails) {
+    await Promise.resolve();
+    const request = http.expectOne(url);
+    request.flush(envelope(menu));
+    await Promise.resolve();
+    TestBed.tick();
+    http.match('/manage/menus').forEach((reload) => reload.flush(envelope([menu])));
+    http.match('/manage/option-groups').forEach((reload) => reload.flush(envelope([supplements])));
+    await fixture.whenStable();
+    return request;
+  }
+
+  it('affiche les groupes du menu entier', () => {
+    expect(text(fixture)).toContain('Suppléments et options');
+    expect(text(fixture)).toContain('Groupe : 0 à 2 choix · 2 proposés');
+  });
+
+  it('enregistre avec la fiche les nombres propres au menu', async () => {
+    control(fixture, 'Nombre de choix propre à ce menu').click();
+    await fixture.whenStable();
+    fill(fixture, 'Maximum de choix', '1', 2);
+    clickButton(fixture, 'Enregistrer');
+    await fixture.whenStable();
+    await respond('/manage/menus/m1', linked);
+    const request = await respond('/manage/menus/m1/option-groups', {
+      ...linked,
+      optionGroups: [{ ...supplements, productRules: { minChoices: 0, maxChoices: 1 } }],
+    });
+
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({
+      optionGroups: [{ optionGroupId: 'g9', rules: { minChoices: 0, maxChoices: 1 } }],
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    expect(text(fixture)).toContain('Modifications enregistrées.');
+  });
+
+  it('retire un groupe et n’envoie rien tant que la liste n’a pas changé', async () => {
+    clickButton(fixture, 'Enregistrer');
+    await fixture.whenStable();
+    await respond('/manage/menus/m1', linked);
+    http.expectNone('/manage/menus/m1/option-groups');
+
+    clickButton(fixture, 'Retirer « Suppléments »');
+    await fixture.whenStable();
+    expect(text(fixture)).toContain("Aucun groupe d'options sur ce menu.");
+    clickButton(fixture, 'Enregistrer');
+    await fixture.whenStable();
+    await respond('/manage/menus/m1', linked);
+    const request = await respond('/manage/menus/m1/option-groups', formula);
+    expect(request.request.body).toEqual({ optionGroups: [] });
   });
 });

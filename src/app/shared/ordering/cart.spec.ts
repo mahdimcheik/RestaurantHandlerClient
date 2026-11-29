@@ -1,4 +1,4 @@
-import { Cart, Customization } from './cart';
+import { Cart, Customization, lineLabels, OrderLine, toCartLines } from './cart';
 
 const withoutOnion: Customization = {
   modifications: [{ type: 'Remove', ingredientId: 'onion' }],
@@ -64,8 +64,41 @@ describe('Cart', () => {
             optionChoices: [{ choiceId: 'ice', quantity: 1 }],
           },
         ],
+        optionChoices: [],
       },
     ]);
+  });
+
+  it('envoie les suppléments du menu entier et les affiche après les produits', () => {
+    cart.addMenu(
+      { id: 'm1', name: 'Menu midi' },
+      [{ slotId: 's1', productId: 'p1', productName: 'Burger', customization: withoutOnion }],
+      1,
+      undefined,
+      {
+        modifications: [],
+        optionChoices: [{ choiceId: 'fries', quantity: 1 }],
+        labels: ['Frites'],
+      },
+    );
+
+    const [line] = cart.lines();
+    expect(cart.cartLines()[0].optionChoices).toEqual([{ choiceId: 'fries', quantity: 1 }]);
+    expect(lineLabels(line)).toEqual(['Burger (Sans oignon)', 'Frites']);
+  });
+
+  it('accepte une ligne de menu enregistrée sans suppléments', () => {
+    const stored: OrderLine = {
+      kind: 'menu',
+      key: 'k',
+      menuId: 'm1',
+      name: 'Menu midi',
+      quantity: 1,
+      choices: [],
+    };
+
+    expect(toCartLines([stored])[0].optionChoices).toEqual([]);
+    expect(lineLabels(stored)).toEqual([]);
   });
 
   it('retire une ligne ramenée à zéro et retouche une personnalisation', () => {

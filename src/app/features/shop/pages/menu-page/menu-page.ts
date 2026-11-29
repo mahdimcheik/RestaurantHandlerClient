@@ -29,7 +29,7 @@ import {
 } from '../../../../shared/ordering/menu-slots';
 import { LineNote } from '../../../../shared/ordering/line-note';
 import { IngredientsEditor } from '../../../../shared/ordering/ingredients-editor';
-import { ingredientNamer } from '../../../../shared/ordering/model';
+import { ingredientNamer, menuAsProduct } from '../../../../shared/ordering/model';
 import { OptionsWizard } from '../../../../shared/ordering/options-wizard';
 import { ProductOptions } from '../../../../shared/ordering/product-options';
 import { PublicStore } from '../../../../shared/services/public-store.service';
@@ -41,7 +41,8 @@ import { quoteOf } from '../../data-access/quote';
 /**
  * Composition d'un menu (US-E04-2) : un produit par emplacement dans ses bornes, chaque produit
  * personnalisable comme sur sa fiche (composition, puis options pas à pas dans un second
- * dialogue) ; prix du menu et surcoûts par le devis du serveur.
+ * dialogue), puis, s'il en propose, les suppléments du menu entier en dernière étape ; prix du
+ * menu et surcoûts par le devis du serveur.
  */
 @Component({
   selector: 'app-menu-page',
@@ -94,6 +95,30 @@ export class MenuPage {
     source: () => `${this.id()}|${this.ligne() ?? ''}`,
     computation: () => untracked(this.line)?.note ?? '',
   });
+  /** Le menu vu comme un produit, pour choisir ses suppléments avec l'assistant d'options. */
+  protected readonly menuProduct = computed(() => {
+    const menu = this.menu();
+    return menu ? menuAsProduct(menu) : null;
+  });
+  /** Suppléments du menu entier, repris d'une ligne modifiée. */
+  protected readonly extrasState = linkedSignal<string, CustomizationState>({
+    source: () => `${this.id()}|${this.ligne() ?? ''}|${this.menu() ? 1 : 0}`,
+    computation: () => {
+      const customization = untracked(this.line)?.customization;
+      return customization ? stateOf(customization) : EMPTY_STATE;
+    },
+  });
+  /** Assistant des suppléments, dernière étape avant l'ajout au panier. */
+  protected readonly extrasOpen = signal(false);
+  private readonly extrasMissing = computed(() => {
+    const product = this.menuProduct();
+    return product ? missingGroups(product, this.extrasState()) : [];
+  });
+  private readonly extras = computed(() => {
+    const product = this.menuProduct();
+    return product ? toCustomization(product, this.extrasState(), () => '') : undefined;
+  });
+
   /** Une portion par ligne (petites commandes) ; une ligne modifiée garde sa quantité. */
   private readonly quantity = computed(() => this.line()?.quantity ?? 1);
 
@@ -115,7 +140,7 @@ export class MenuPage {
   });
   protected readonly quote = quoteOf(() => {
     const menu = this.menu();
-    if (!menu || !this.complete()) {
+    if (!menu || !this.complete() || this.extrasMissing().length > 0) {
       return undefined;
     }
     const line: MenuLine = {
@@ -125,6 +150,7 @@ export class MenuPage {
       name: menu.name,
       quantity: this.quantity(),
       choices: this.choices(),
+      customization: this.extras(),
     };
     return toCartLines([lineWithForcedRemovals(line, this.products())]);
   });
@@ -192,19 +218,30 @@ export class MenuPage {
     queueMicrotask(() => this.heading()?.nativeElement.focus());
   }
 
-  protected async add(): Promise<void> {
-    const menu = this.menu();
-    if (!menu || !this.complete()) {
+  /** « Ajouter au panier » : les suppléments du menu s'il en propose, sinon l'ajout direct. */
+  protected openExtrasOrAdd(): Promise<void> | void {
+    if ((this.menu()?.groups.length ?? 0) > 0) {
+      this.extrasOpen.set(true);
       return;
     }
+    return this.add();
+  }
+
+  protected async add(): Promise<void> {
+    const menu = this.menu();
+    if (!menu || !this.complete() || this.extrasMissing().length > 0) {
+      return;
+    }
+    const extras = this.extras();
+    this.extrasOpen.set(false);
     const line = this.line();
     if (line) {
-      this.cart.replaceMenuChoices(line.key, this.choices());
+      this.cart.replaceMenuChoices(line.key, this.choices(), extras);
       this.cart.setNote(line.key, this.note());
       await this.close();
       return;
     }
-    this.cart.addMenu(menu, this.choices(), this.quantity(), this.note());
+    this.cart.addMenu(menu, this.choices(), this.quantity(), this.note(), extras);
     await this.close();
   }
 

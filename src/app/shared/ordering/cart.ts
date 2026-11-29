@@ -43,6 +43,8 @@ export interface MenuLine extends BaseLine {
   kind: 'menu';
   menuId: string;
   choices: MenuChoice[];
+  /** Suppléments du menu entier (choix d'options seulement) ; absent d'un panier plus ancien. */
+  customization?: Customization;
 }
 
 export type OrderLine = ProductLine | MenuLine;
@@ -70,20 +72,24 @@ export function toCartLines(lines: readonly OrderLine[]): CartLineDto[] {
             modifications: choice.customization.modifications,
             optionChoices: choice.customization.optionChoices,
           })),
+          optionChoices: line.customization?.optionChoices ?? [],
           note: line.note,
         },
   );
 }
 
-/** Personnalisations d'une ligne, en clair (ticket, panier). */
+/** Personnalisations d'une ligne, en clair (ticket, panier) ; suppléments d'un menu en dernier. */
 export function lineLabels(line: OrderLine): string[] {
   return line.kind === 'product'
     ? line.customization.labels
-    : line.choices.map((choice) =>
-        choice.customization.labels.length > 0
-          ? `${choice.productName} (${choice.customization.labels.join(', ')})`
-          : choice.productName,
-      );
+    : [
+        ...line.choices.map((choice) =>
+          choice.customization.labels.length > 0
+            ? `${choice.productName} (${choice.customization.labels.join(', ')})`
+            : choice.productName,
+        ),
+        ...(line.customization?.labels ?? []),
+      ];
 }
 
 /**
@@ -139,6 +145,7 @@ export class Cart {
     choices: MenuChoice[],
     quantity = 1,
     note?: string,
+    customization: Customization = NO_CUSTOMIZATION,
   ): void {
     this.append({
       kind: 'menu',
@@ -147,6 +154,7 @@ export class Cart {
       name: menu.name,
       quantity,
       choices,
+      customization,
       note: cleanNote(note),
     });
   }
@@ -181,9 +189,15 @@ export class Cart {
     this.changed();
   }
 
-  replaceMenuChoices(key: string, choices: MenuChoice[]): void {
+  replaceMenuChoices(
+    key: string,
+    choices: MenuChoice[],
+    customization: Customization = NO_CUSTOMIZATION,
+  ): void {
     this.items.update((lines) =>
-      lines.map((line) => (line.key === key && line.kind === 'menu' ? { ...line, choices } : line)),
+      lines.map((line) =>
+        line.key === key && line.kind === 'menu' ? { ...line, choices, customization } : line,
+      ),
     );
     this.changed();
   }

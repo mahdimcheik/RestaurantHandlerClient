@@ -304,6 +304,8 @@ export type { ManageMenusIdSlotsReorderPut$Params as ManageMenusIdSlotsReorderPu
 export { manageMenusIdSlotsReorderPut as manageMenusIdSlotsReorderPut } from './fn/menus/manage-menus-id-slots-reorder-put';
 export type { ManageMenusIdSlotsSlotIdOptionsPut$Params as ManageMenusIdSlotsSlotIdOptionsPut$Params } from './fn/menus/manage-menus-id-slots-slot-id-options-put';
 export { manageMenusIdSlotsSlotIdOptionsPut as manageMenusIdSlotsSlotIdOptionsPut } from './fn/menus/manage-menus-id-slots-slot-id-options-put';
+export type { ManageMenusIdOptionGroupsPut$Params as ManageMenusIdOptionGroupsPut$Params } from './fn/menus/manage-menus-id-option-groups-put';
+export { manageMenusIdOptionGroupsPut as manageMenusIdOptionGroupsPut } from './fn/menus/manage-menus-id-option-groups-put';
 export type { NotificationsPost$Params as NotificationsPost$Params } from './fn/notifications/notifications-post';
 export { notificationsPost as notificationsPost } from './fn/notifications/notifications-post';
 export type { NotificationsIdToggleSeenPut$Params as NotificationsIdToggleSeenPut$Params } from './fn/notifications/notifications-id-toggle-seen-put';

@@ -24,6 +24,7 @@ const sauces: OptionGroupDetails = {
   maxPerChoice: 1,
   isArchived: false,
   productCount: 2,
+  menuCount: 0,
   choices: [
     { id: 'c1', name: 'Blanche', extraPriceCents: 0, position: 0, isAvailable: true },
     { id: 'c2', name: 'Samouraï', extraPriceCents: 0, position: 1, isAvailable: true },

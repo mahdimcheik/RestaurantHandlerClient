@@ -3981,6 +3981,55 @@
           }
         }
       }
+    },
+    "/manage/menus/{id}/option-groups": {
+      "put": {
+        "tags": [
+          "Menus"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionGroupsUpdate"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionGroupsUpdate"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionGroupsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5264,6 +5313,7 @@
           "isActive",
           "isArchived",
           "name",
+          "optionGroups",
           "position",
           "priceCents",
           "slots",
@@ -5309,6 +5359,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MenuSlotDetails"
+            }
+          },
+          "optionGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionGroupDetails"
             }
           }
         },
@@ -5828,6 +5884,7 @@
           "label",
           "maxChoices",
           "maxPerChoice",
+          "menuCount",
           "minChoices",
           "position",
           "productCount"
@@ -5875,6 +5932,10 @@
             "type": "boolean"
           },
           "productCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "menuCount": {
             "type": "integer",
             "format": "int32"
           }
@@ -7306,6 +7367,7 @@
           "id",
           "isAvailable",
           "name",
+          "optionGroups",
           "priceCents",
           "slots"
         ],
@@ -7338,6 +7400,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PublicMenuSlot"
+            }
+          },
+          "optionGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicOptionGroup"
             }
           }
         },

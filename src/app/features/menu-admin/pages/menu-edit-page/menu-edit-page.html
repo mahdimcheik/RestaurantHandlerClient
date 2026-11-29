@@ -158,6 +158,24 @@
           <p class="sheet__lead">Les emplacements se composent une fois le menu créé.</p>
         }
       </section>
+
+      <section class="sheet__section" aria-labelledby="menu-groups">
+        <h2 id="menu-groups">Suppléments et options</h2>
+        @if (id()) {
+          <p class="sheet__lead">
+            Proposés sur le menu entier, après le choix des produits (suppléments, sauce en plus…),
+            et facturés en plus du prix du menu. Les options propres à un produit restent sur sa
+            fiche.
+          </p>
+          <app-option-group-links
+            owner="ce menu"
+            [groups]="savedGroups()"
+            [persist]="persistGroups"
+          />
+        } @else {
+          <p class="sheet__lead">Les suppléments se choisissent une fois le menu créé.</p>
+        }
+      </section>
     </div>
   }
 }

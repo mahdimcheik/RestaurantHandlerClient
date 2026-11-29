@@ -20,6 +20,8 @@ import { manageMenusIdImageDelete } from '../fn/menus/manage-menus-id-image-dele
 import { ManageMenusIdImageDelete$Params } from '../fn/menus/manage-menus-id-image-delete';
 import { manageMenusIdImagePost } from '../fn/menus/manage-menus-id-image-post';
 import { ManageMenusIdImagePost$Params } from '../fn/menus/manage-menus-id-image-post';
+import { manageMenusIdOptionGroupsPut } from '../fn/menus/manage-menus-id-option-groups-put';
+import { ManageMenusIdOptionGroupsPut$Params } from '../fn/menus/manage-menus-id-option-groups-put';
 import { manageMenusIdPut } from '../fn/menus/manage-menus-id-put';
 import { ManageMenusIdPut$Params } from '../fn/menus/manage-menus-id-put';
 import { manageMenusIdSlotsPost } from '../fn/menus/manage-menus-id-slots-post';
@@ -392,6 +394,33 @@ export class MenusApi extends BaseService {
    */
   manageMenusIdSlotsSlotIdOptionsPut(params: ManageMenusIdSlotsSlotIdOptionsPut$Params, context?: HttpContext): Observable<MenuDetailsResponse> {
     const resp = this.manageMenusIdSlotsSlotIdOptionsPut$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<MenuDetailsResponse>): MenuDetailsResponse => r.body)
+    );
+  }
+
+  /** Path part for operation `manageMenusIdOptionGroupsPut()` */
+  static readonly ManageMenusIdOptionGroupsPutPath = '/manage/menus/{id}/option-groups';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `manageMenusIdOptionGroupsPut()` instead.
+   *
+   * This method sends `application/*+json` and handles request body of type `application/*+json`.
+   */
+  manageMenusIdOptionGroupsPut$Response(params: ManageMenusIdOptionGroupsPut$Params, context?: HttpContext): Observable<StrictHttpResponse<MenuDetailsResponse>> {
+    const obs = manageMenusIdOptionGroupsPut(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `manageMenusIdOptionGroupsPut$Response()` instead.
+   *
+   * This method sends `application/*+json` and handles request body of type `application/*+json`.
+   */
+  manageMenusIdOptionGroupsPut(params: ManageMenusIdOptionGroupsPut$Params, context?: HttpContext): Observable<MenuDetailsResponse> {
+    const resp = this.manageMenusIdOptionGroupsPut$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<MenuDetailsResponse>): MenuDetailsResponse => r.body)
     );

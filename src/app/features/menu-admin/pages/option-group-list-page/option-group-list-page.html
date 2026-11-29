@@ -39,6 +39,7 @@
         <th scope="col">Libellé</th>
         <th scope="col">Choix</th>
         <th scope="col">Produits</th>
+        <th scope="col">Menus</th>
         <th scope="col">Statut</th>
       </tr>
     </thead>
@@ -53,6 +54,9 @@
           </td>
           <td class="data-table__num" data-label="Produits">
             {{ group.productCount }}
+          </td>
+          <td class="data-table__num" data-label="Menus">
+            {{ group.menuCount }}
           </td>
           <td data-label="Statut">
             <app-status-badges [archived]="group.isArchived" />

@@ -21,7 +21,7 @@ export interface Dish {
   ingredients: PublicIngredient[];
   /** Rubriques d'un menu et leurs produits au choix (absent pour un produit). */
   slots?: PublicMenuSlot[];
-  /** Groupes d'options d'un produit (absent pour un menu). */
+  /** Groupes d'options d'un produit, ou suppléments du menu entier. */
   optionGroups?: PublicOptionGroup[];
   /** Guide allergènes d'un produit (absent pour un menu). */
   allergens?: ProductAllergens;
@@ -64,6 +64,7 @@ export function cardSections(card: PublicCard | null | undefined): CardSection[]
               hasOptions: true,
               ingredients: [],
               slots: menu.slots,
+              optionGroups: menu.optionGroups,
               link: ['/commander/menu', menu.id],
             })),
           },

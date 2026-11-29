@@ -11,8 +11,8 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { form, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom, tap } from 'rxjs';
-import { MenuDetails, MenuWrite } from '../../../../core/api/generated';
+import { firstValueFrom, map, tap } from 'rxjs';
+import { MenuDetails, MenuWrite, ProductOptionGroupWrite } from '../../../../core/api/generated';
 import { apiErrorMessage } from '../../../../core/http/api-error';
 import {
   eurosRule,
@@ -28,6 +28,7 @@ import { CheckboxField } from '../../../../shared/ui/checkbox-field/checkbox-fie
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { ImageField } from '../../../../shared/ui/image-field/image-field';
 import { ModalDialog } from '../../../../shared/ui/modal-dialog/modal-dialog';
+import { OptionGroupLinks } from '../../components/option-group-links/option-group-links';
 import { NumberField } from '../../../../shared/ui/number-field/number-field';
 import { SelectField } from '../../../../shared/ui/select-field/select-field';
 import { TextField } from '../../../../shared/ui/text-field/text-field';
@@ -65,7 +66,8 @@ const toWrite = (model: MenuModel): MenuWrite => ({
 const emptySlot = () => ({ label: '', minChoices: 1, maxChoices: 1 });
 
 /**
- * Création (`/nouveau`) ou modification (`/:id`) d'un menu à prix fixe et de ses emplacements.
+ * Création (`/nouveau`) ou modification (`/:id`) d'un menu à prix fixe, de ses emplacements et de
+ * ses suppléments (groupes d'options du menu entier).
  * « Enregistrer » (en-tête) envoie les informations puis ce qui a changé dans chaque emplacement ;
  * ajouter, déplacer ou retirer un emplacement est immédiat.
  */
@@ -81,6 +83,7 @@ const emptySlot = () => ({ label: '', minChoices: 1, maxChoices: 1 });
     ImageField,
     ArchiveButton,
     MenuSlot,
+    OptionGroupLinks,
     Icon,
     ModalDialog,
   ],
@@ -135,6 +138,9 @@ export class MenuEditPage {
   protected readonly slotDialogError = signal('');
   protected readonly slotDialog = viewChild(ModalDialog);
   private readonly slots = viewChildren(MenuSlot);
+  private readonly groupLinks = viewChild(OptionGroupLinks);
+  /** Groupes tels que chargés : l'éditeur garde sa saisie quand le menu affiché change. */
+  protected readonly savedGroups = computed(() => this.loaded.value()?.optionGroups);
   protected readonly saving = signal(false);
   protected readonly slotsError = signal('');
   protected readonly slotsNotice = signal('');
@@ -145,6 +151,12 @@ export class MenuEditPage {
 
   protected readonly removeImage = () =>
     this.menus.removeImage(this.id()!).pipe(tap((menu) => this.menu.set(menu)));
+
+  protected readonly persistGroups = (links: ProductOptionGroupWrite[]) =>
+    this.menus.setOptionGroups(this.id()!, links).pipe(
+      tap((menu) => this.menu.set(menu)),
+      map((menu) => menu.optionGroups),
+    );
 
   constructor() {
     this.store.products.load();
@@ -171,9 +183,12 @@ export class MenuEditPage {
                   return undefined;
                 }
               }
+              if (!(await (this.groupLinks()?.validate() ?? true))) {
+                return undefined;
+              }
               const updated = await firstValueFrom(this.menus.update(id, toWrite(this.model())));
               this.model.set(toModel(updated));
-              if (await this.saveSlots(updated)) {
+              if ((await this.saveSlots(updated)) && (await (this.groupLinks()?.save() ?? true))) {
                 this.notice.set('Modifications enregistrées.');
               }
             } else {

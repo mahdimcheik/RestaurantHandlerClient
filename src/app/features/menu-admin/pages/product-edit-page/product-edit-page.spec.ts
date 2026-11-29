@@ -22,6 +22,7 @@ const ingredients: OptionGroupDetails = {
   maxPerChoice: 2,
   isArchived: false,
   productCount: 1,
+  menuCount: 0,
   choices: [
     { id: 'c1', name: 'Jambon', extraPriceCents: 0, position: 0, isAvailable: true },
     { id: 'c2', name: 'Œuf', extraPriceCents: 0, position: 1, isAvailable: true },
@@ -61,12 +62,12 @@ describe('ProductEditPage — groupes d’options', () => {
     fixture.componentRef.setInput('id', 'p1');
     fixture.detectChanges();
     http.expectOne('/manage/categories').flush(envelope([]));
-    http.expectOne('/manage/option-groups').flush(envelope([ingredients]));
     http.expectOne('/manage/products/p1').flush(envelope(pizza));
-    // Section composition, affichée une fois le produit chargé.
+    // Sections composition et groupes, affichées une fois le produit chargé.
     await Promise.resolve();
     TestBed.tick();
     http.expectOne('/manage/ingredients').flush(envelope([]));
+    http.expectOne('/manage/option-groups').flush(envelope([ingredients]));
     await fixture.whenStable();
   });
 

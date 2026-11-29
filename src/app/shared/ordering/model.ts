@@ -4,6 +4,7 @@ import {
   OptionGroupDetails,
   ProductDetails,
   PublicMenu,
+  PublicOptionGroup,
   PublicProduct,
   PublicReplacement,
 } from '../../core/api/generated';
@@ -83,6 +84,8 @@ export interface ComposableMenu {
   priceCents: number;
   isAvailable: boolean;
   slots: MenuSlot[];
+  /** Suppléments et options du menu entier, choisis après les emplacements. */
+  groups: ChoiceGroup[];
 }
 
 function manageGroup(group: OptionGroupDetails): ChoiceGroup {
@@ -108,6 +111,32 @@ function manageGroup(group: OptionGroupDetails): ChoiceGroup {
   };
 }
 
+/** Groupes de la carte de gestion : archivés écartés, ordre d'affichage. */
+function manageGroups(groups: readonly OptionGroupDetails[]): ChoiceGroup[] {
+  return groups
+    .filter((group) => !group.isArchived)
+    .sort((a, b) => a.position - b.position)
+    .map(manageGroup);
+}
+
+/** Groupe de la carte publique : bornes déjà résolues par le serveur. */
+function publicGroup(group: PublicOptionGroup): ChoiceGroup {
+  return {
+    id: group.id,
+    label: group.label,
+    min: group.minChoices,
+    max: group.maxChoices,
+    maxPerChoice: Math.max(1, group.maxPerChoice),
+    choices: group.choices.map(({ id, name, extraPriceCents, isAvailable, imageUrl }) => ({
+      id,
+      name,
+      extraPriceCents,
+      isAvailable,
+      imageUrl,
+    })),
+  };
+}
+
 /** Produit de la carte de gestion : règles propres au produit, groupes archivés écartés. */
 export function fromManageProduct(product: ProductDetails): CustomizableProduct {
   return {
@@ -124,10 +153,7 @@ export function fromManageProduct(product: ProductDetails): CustomizableProduct 
       isAvailable: ingredient.isAvailable,
       priceCents: null,
     })),
-    groups: product.optionGroups
-      .filter((group) => !group.isArchived)
-      .sort((a, b) => a.position - b.position)
-      .map(manageGroup),
+    groups: manageGroups([...product.optionGroups]),
   };
 }
 
@@ -168,6 +194,7 @@ export function fromManageMenu(
           };
         }),
       })),
+    groups: manageGroups([...(menu.optionGroups ?? [])]),
   };
 }
 
@@ -187,20 +214,7 @@ export function fromPublicProduct(product: PublicProduct): CustomizableProduct {
       isAvailable: !ingredient.isForcedRemoved,
       priceCents: ingredient.priceCents,
     })),
-    groups: product.optionGroups.map((group) => ({
-      id: group.id,
-      label: group.label,
-      min: group.minChoices,
-      max: group.maxChoices,
-      maxPerChoice: Math.max(1, group.maxPerChoice),
-      choices: group.choices.map(({ id, name, extraPriceCents, isAvailable, imageUrl }) => ({
-        id,
-        name,
-        extraPriceCents,
-        isAvailable,
-        imageUrl,
-      })),
-    })),
+    groups: product.optionGroups.map(publicGroup),
   };
 }
 
@@ -225,6 +239,24 @@ export function fromPublicMenu(menu: PublicMenu): ComposableMenu {
       max: slot.maxChoices,
       options: slot.options.map((option) => ({ ...option })),
     })),
+    groups: (menu.optionGroups ?? []).map(publicGroup),
+  };
+}
+
+/**
+ * Le menu vu comme un produit sans composition : ses suppléments se choisissent avec les mêmes
+ * outils que les options d'un produit (assistant, groupes manquants, libellés).
+ */
+export function menuAsProduct(menu: ComposableMenu): CustomizableProduct {
+  return {
+    id: menu.id,
+    name: menu.name,
+    description: menu.description,
+    imageUrl: menu.imageUrl,
+    priceCents: menu.priceCents,
+    isAvailable: menu.isAvailable,
+    ingredients: [],
+    groups: menu.groups,
   };
 }
 
